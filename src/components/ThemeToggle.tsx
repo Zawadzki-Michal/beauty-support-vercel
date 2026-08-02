@@ -1,15 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
+
+const noopSubscribe = () => () => {};
+
+// Avoid a hydration mismatch: resolvedTheme is unknown on the server and
+// during the first client render, since it depends on localStorage/system
+// preference - render a stable placeholder until mounted. useSyncExternalStore
+// (rather than a useState+useEffect pair) reports the client snapshot as soon
+// as it's available without an extra setState-in-effect render.
+function useMounted(): boolean {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false
+  );
+}
 
 export default function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
-  // Avoid a hydration mismatch: resolvedTheme is unknown on the server and
-  // during the first client render, since it depends on localStorage/system
-  // preference - render a stable placeholder until mounted.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useMounted();
 
   if (!mounted) return <div className="h-8 w-8" />;
 
