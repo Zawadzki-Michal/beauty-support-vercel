@@ -2,14 +2,14 @@
 
 Kopia [`beauty-support`](https://github.com/Zawadzki-Michal/beauty-support) hostowana na Vercel + Supabase, żeby appka działała niezależnie od tego, czy komputer w domu jest włączony. Architektura i decyzje: [`ARCHITECTURE.md`](ARCHITECTURE.md). Co jest zrobione i co dalej: [`ROADMAP.md`](ROADMAP.md).
 
-**Status:** szkielet — login-gate (Google OAuth) + moduł Klientki (CRUD). Reszta modułów (kalendarz, finanse, SMS, dokumenty, czat AI) w rozwoju, patrz roadmapa.
+**Status:** login-gate (Google OAuth) + moduły Klientki, Kalendarz, Finanse (Dochody) i Dokumenty (e-podpis) gotowe. Reszta modułów (SMS, czat AI) w rozwoju, patrz roadmapa.
 
 ## Setup
 
 ### 1. Supabase
 
 1. Utwórz projekt na [supabase.com](https://supabase.com) (darmowy tier).
-2. W SQL Editor uruchom zawartość `supabase/migrations/0001_init.sql`.
+2. W SQL Editor uruchom po kolei zawartość plików z `supabase/migrations/` (`0001_init.sql`, `0002_business_transaction.sql`, `0003_documents.sql`).
 3. Project Settings → API: skopiuj `Project URL` → `SUPABASE_URL`, oraz `service_role` key (**nie** `anon`) → `SUPABASE_SERVICE_ROLE_KEY`.
 
 ### 2. Google OAuth

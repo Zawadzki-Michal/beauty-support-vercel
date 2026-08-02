@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clientsApi, type Client, type ClientDetail, type ClientForm } from "@/lib/clientsApi";
+import { documentsApi, type ClientDocument, type DocumentTemplate } from "@/lib/documentsApi";
+import SignaturePad, { type SignaturePadHandle } from "@/components/SignaturePad";
 
 const CHANNELS = [
   { value: "sms", label: "SMS", icon: "💬" },
@@ -164,6 +166,113 @@ function AppointmentRow({
   );
 }
 
+function SignDocumentPanel({
+  clientId,
+  onClose,
+  onSigned,
+}: {
+  clientId: number;
+  onClose: () => void;
+  onSigned: () => void;
+}) {
+  const [templates, setTemplates] = useState<DocumentTemplate[]>([]);
+  const [templateId, setTemplateId] = useState<number | "">("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const padRef = useRef<SignaturePadHandle | null>(null);
+
+  useEffect(() => {
+    documentsApi
+      .listTemplates()
+      .then((rows) => {
+        setTemplates(rows);
+        if (rows[0]) setTemplateId(rows[0].id);
+      })
+      .catch((e) => setError(e.message));
+  }, []);
+
+  async function submit() {
+    if (!templateId || !padRef.current || padRef.current.isEmpty()) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await documentsApi.signClientDocument(clientId, templateId, padRef.current.toDataURL());
+      onSigned();
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setSaving(false);
+  }
+
+  return (
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
+      <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">✍️ Podpisz dokument</h2>
+          <button onClick={onClose} className="text-stone-400 hover:text-stone-600">
+            ✕
+          </button>
+        </div>
+
+        {templates.length === 0 ? (
+          <p className="text-sm text-stone-400">
+            Brak dodanych dokumentów. Dodaj wzór w zakładce Narzędzia.
+          </p>
+        ) : (
+          <>
+            <div className="mb-3">
+              <label className="mb-1 block text-xs font-medium text-stone-500">Dokument</label>
+              <select
+                value={templateId}
+                onChange={(e) => setTemplateId(Number(e.target.value))}
+                className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+              >
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <label className="mb-1 block text-xs font-medium text-stone-500">Podpis</label>
+            <SignaturePad ref={padRef} />
+            <button
+              onClick={() => padRef.current?.clear()}
+              className="mt-2 text-xs text-stone-500 hover:text-rose-500"
+            >
+              Wyczyść podpis
+            </button>
+
+            {error && (
+              <div className="mt-3 rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
+                {error}
+              </div>
+            )}
+
+            <div className="mt-4 flex gap-2">
+              <button
+                onClick={submit}
+                disabled={saving}
+                className="flex-1 rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+              >
+                {saving ? "Zapisywanie…" : "Podpisz"}
+              </button>
+              <button
+                onClick={onClose}
+                className="rounded-2xl border border-stone-200 px-4 py-2.5 text-sm text-stone-600 dark:border-stone-700 dark:text-stone-300"
+              >
+                Anuluj
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ClientDetailPanel({
   clientId,
   onChanged,
@@ -180,9 +289,15 @@ function ClientDetailPanel({
   const [client, setClient] = useState<ClientDetail | null>(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [documents, setDocuments] = useState<ClientDocument[]>([]);
+  const [signing, setSigning] = useState(false);
 
   function load() {
     clientsApi.get(clientId).then(setClient).catch((e) => setError(e.message));
+  }
+
+  function loadDocuments() {
+    documentsApi.listClientDocuments(clientId).then(setDocuments).catch(() => {});
   }
 
   useEffect(() => {
@@ -192,6 +307,7 @@ function ClientDetailPanel({
     setEditing(false);
     setClient(null);
     load();
+    loadDocuments();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientId]);
 
@@ -300,6 +416,52 @@ function ClientDetailPanel({
         )}
       </div>
 
+      <div>
+        <div className="mb-2 flex items-center justify-between">
+          <h3 className="text-sm font-medium text-stone-500">Podpisane dokumenty</h3>
+          <button
+            onClick={() => setSigning(true)}
+            className="rounded-2xl border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-600 dark:border-stone-700"
+          >
+            ✍️ Podpisz dokument
+          </button>
+        </div>
+        {documents.length === 0 ? (
+          <p className="text-sm text-stone-400">Brak podpisanych dokumentów.</p>
+        ) : (
+          <div className="space-y-2">
+            {documents.map((d) => (
+              <div
+                key={d.id}
+                className="flex items-center justify-between rounded-2xl bg-stone-50 px-4 py-3 text-sm dark:bg-stone-800"
+              >
+                <a
+                  href={documentsApi.clientDocumentFileUrl(clientId, d.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-w-0 flex-1 truncate font-medium text-stone-800 hover:text-rose-500 dark:text-stone-200"
+                >
+                  📄 {d.document_type}
+                  <span className="ml-2 text-xs font-normal text-stone-500">
+                    {new Date(d.signed_at).toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" })}
+                  </span>
+                </a>
+                <button
+                  onClick={async () => {
+                    if (!window.confirm("Usunąć podpisany dokument?")) return;
+                    await documentsApi.removeClientDocument(clientId, d.id);
+                    loadDocuments();
+                  }}
+                  className="ml-2 shrink-0 text-xs text-red-500 hover:underline"
+                >
+                  Usuń
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <button
         onClick={async () => {
           if (!window.confirm(`Usunąć klientkę ${client.name}?`)) return;
@@ -314,6 +476,10 @@ function ClientDetailPanel({
       >
         Usuń klientkę
       </button>
+
+      {signing && (
+        <SignDocumentPanel clientId={clientId} onClose={() => setSigning(false)} onSigned={loadDocuments} />
+      )}
     </div>
   );
 }

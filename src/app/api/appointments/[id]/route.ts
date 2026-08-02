@@ -1,10 +1,11 @@
 import { NextRequest } from "next/server";
 import { getSupabase } from "@/lib/supabase";
 import { parseWarsawLocalIso } from "@/lib/warsawTime";
+import { deleteEvent, syncAppointmentCalendarEvent } from "@/lib/googleCalendar";
 
 type Params = { params: Promise<{ id: string }> };
 
-const SELECT = "*, client:client_id(name), treatment_type:treatment_type_id(name)";
+const SELECT = "*, client:client_id(name), treatment_type:treatment_type_id(name, duration_minutes)";
 
 type Row = {
   id: number;
@@ -16,8 +17,9 @@ type Row = {
   note: string | null;
   booking_sms_sent_at: string | null;
   reminder_sent_at: string | null;
+  calendar_event_id: string | null;
   client: { name: string } | null;
-  treatment_type: { name: string } | null;
+  treatment_type: { name: string; duration_minutes: number } | null;
 };
 
 function toAppointmentDto(row: Row) {
@@ -65,14 +67,35 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   if (!data) {
     return Response.json({ error: "Appointment not found" }, { status: 404 });
   }
-  return Response.json(toAppointmentDto(data as unknown as Row));
+
+  let row = data as unknown as Row;
+  if (row.client && row.treatment_type) {
+    const eventId = await syncAppointmentCalendarEvent(row, row.client, row.treatment_type);
+    if (eventId !== row.calendar_event_id) {
+      await supabase.from("appointment").update({ calendar_event_id: eventId }).eq("id", row.id);
+      row = { ...row, calendar_event_id: eventId };
+    }
+  }
+
+  return Response.json(toAppointmentDto(row));
 }
 
 export async function DELETE(_request: NextRequest, { params }: Params) {
   const { id } = await params;
-  const { error } = await getSupabase().from("appointment").delete().eq("id", id);
+  const supabase = getSupabase();
+
+  const { data: existing } = await supabase
+    .from("appointment")
+    .select("calendar_event_id")
+    .eq("id", id)
+    .maybeSingle();
+
+  const { error } = await supabase.from("appointment").delete().eq("id", id);
   if (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
+
+  if (existing?.calendar_event_id) await deleteEvent(existing.calendar_event_id);
+
   return Response.json({ ok: true });
 }

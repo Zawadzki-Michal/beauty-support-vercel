@@ -44,7 +44,7 @@ supabase/
 
 ## Model danych
 
-Ten sam schemat co w oryginalnym `app/models.py`, ale wdrażany etapami — patrz `supabase/migrations/`. Pierwsza migracja (`0001_init.sql`) obejmuje tylko `client`, `treatment_type`, `appointment` (potrzebne pod moduł Klientki). Kolejne tabele (`business_transaction`, `sms_log`, `sms_template`, `calendar_event_cache`, `document_template`, `client_document`, `chat_session`, `chat_message`) dochodzą razem z fazami, które ich używają.
+Ten sam schemat co w oryginalnym `app/models.py`, ale wdrażany etapami — patrz `supabase/migrations/`. Pierwsza migracja (`0001_init.sql`) obejmuje tylko `client`, `treatment_type`, `appointment` (potrzebne pod moduł Klientki), `0002_business_transaction.sql` dochodzi z Finansami, `0003_documents.sql` z modułem Dokumenty (`document_template`, `client_document` + prywatny bucket Supabase Storage `documents`). Kolejne tabele (`sms_log`, `sms_template`, `calendar_event_cache`, `chat_session`, `chat_message`) dochodzą razem z fazami, które ich używają.
 
 ## Auth
 

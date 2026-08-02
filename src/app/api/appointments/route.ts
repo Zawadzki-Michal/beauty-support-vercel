@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getSupabase } from "@/lib/supabase";
 import { parseWarsawLocalIso } from "@/lib/warsawTime";
+import { syncAppointmentCalendarEvent } from "@/lib/googleCalendar";
 
 type Row = {
   id: number;
@@ -12,8 +13,9 @@ type Row = {
   note: string | null;
   booking_sms_sent_at: string | null;
   reminder_sent_at: string | null;
+  calendar_event_id: string | null;
   client: { name: string } | null;
-  treatment_type: { name: string } | null;
+  treatment_type: { name: string; duration_minutes: number } | null;
 };
 
 function toAppointmentDto(row: Row) {
@@ -32,7 +34,7 @@ function toAppointmentDto(row: Row) {
   };
 }
 
-const SELECT = "*, client:client_id(name), treatment_type:treatment_type_id(name)";
+const SELECT = "*, client:client_id(name), treatment_type:treatment_type_id(name, duration_minutes)";
 
 // Auth is enforced centrally in src/proxy.ts.
 
@@ -70,7 +72,8 @@ export async function POST(request: NextRequest) {
 
   const scheduledAt = parseWarsawLocalIso(body.scheduled_at);
 
-  const { data, error } = await getSupabase()
+  const supabase = getSupabase();
+  const { data, error } = await supabase
     .from("appointment")
     .insert({
       client_id: body.client_id,
@@ -86,5 +89,15 @@ export async function POST(request: NextRequest) {
   if (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
-  return Response.json(toAppointmentDto(data as unknown as Row), { status: 201 });
+
+  let row = data as unknown as Row;
+  if (row.client && row.treatment_type) {
+    const eventId = await syncAppointmentCalendarEvent(row, row.client, row.treatment_type);
+    if (eventId !== row.calendar_event_id) {
+      await supabase.from("appointment").update({ calendar_event_id: eventId }).eq("id", row.id);
+      row = { ...row, calendar_event_id: eventId };
+    }
+  }
+
+  return Response.json(toAppointmentDto(row), { status: 201 });
 }
