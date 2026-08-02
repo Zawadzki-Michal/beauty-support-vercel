@@ -25,7 +25,7 @@ const emptyForm: ClientForm = {
 function ErrorBanner({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div className="m-4 mb-0 rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
+    <div className="m-4 mb-0 rounded-sm bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
       {message}
     </div>
   );
@@ -53,7 +53,7 @@ function ClientForm_({
         <input
           value={form.name}
           onChange={(e) => set("name", e.target.value)}
-          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
       <div>
@@ -61,7 +61,7 @@ function ClientForm_({
         <input
           value={form.phone}
           onChange={(e) => set("phone", e.target.value)}
-          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
       <label className="flex items-center gap-2 text-sm">
@@ -78,7 +78,7 @@ function ClientForm_({
         <input
           value={form.facebook_handle}
           onChange={(e) => set("facebook_handle", e.target.value)}
-          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
       <div>
@@ -89,7 +89,7 @@ function ClientForm_({
               key={c.value}
               type="button"
               onClick={() => set("preferred_channel", c.value)}
-              className={`flex-1 rounded-2xl border px-3 py-2.5 text-sm ${
+              className={`flex-1 rounded-sm border px-3 py-2.5 text-sm ${
                 form.preferred_channel === c.value
                   ? "border-gold-400 bg-gold-50 text-gold-600 dark:bg-gold-500/10"
                   : "border-stone-200 text-stone-500 dark:border-stone-700"
@@ -106,20 +106,20 @@ function ClientForm_({
           value={form.notes}
           onChange={(e) => set("notes", e.target.value)}
           rows={3}
-          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
       <div className="flex gap-2">
         <button
           onClick={() => onSave(form)}
           disabled={!form.name.trim() || !form.phone.trim()}
-          className="flex-1 rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+          className="flex-1 rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
         >
           Zapisz
         </button>
         <button
           onClick={onCancel}
-          className="rounded-2xl border border-stone-200 px-4 py-2.5 text-sm text-stone-600 dark:border-stone-700 dark:text-stone-300"
+          className="rounded-sm border border-stone-200 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
         >
           Anuluj
         </button>
@@ -152,7 +152,7 @@ function AppointmentRow({
   return (
     <button
       onClick={onClick}
-      className="flex w-full items-center justify-between rounded-2xl bg-stone-50 px-4 py-3 text-left text-sm hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700"
+      className="flex w-full items-center justify-between rounded-sm bg-stone-50 px-4 py-3 text-left text-sm hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700"
     >
       <div>
         <p className="font-medium text-stone-800 dark:text-stone-200">{appointment.treatment_name}</p>
@@ -210,7 +210,7 @@ function SignDocumentPanel({
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
       <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">✍️ Podpisz dokument</h2>
+          <h2 className="font-display text-xl italic text-stone-900 dark:text-stone-100">✍️ Podpisz dokument</h2>
           <button onClick={onClose} className="text-stone-400 hover:text-stone-600">
             ✕
           </button>
@@ -227,7 +227,7 @@ function SignDocumentPanel({
               <select
                 value={templateId}
                 onChange={(e) => setTemplateId(Number(e.target.value))}
-                className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+                className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
               >
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -247,7 +247,7 @@ function SignDocumentPanel({
             </button>
 
             {error && (
-              <div className="mt-3 rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
+              <div className="mt-3 rounded-sm bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
                 {error}
               </div>
             )}
@@ -256,13 +256,13 @@ function SignDocumentPanel({
               <button
                 onClick={submit}
                 disabled={saving}
-                className="flex-1 rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+                className="flex-1 rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
               >
                 {saving ? "Zapisywanie…" : "Podpisz"}
               </button>
               <button
                 onClick={onClose}
-                className="rounded-2xl border border-stone-200 px-4 py-2.5 text-sm text-stone-600 dark:border-stone-700 dark:text-stone-300"
+                className="rounded-sm border border-stone-200 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
               >
                 Anuluj
               </button>
@@ -280,7 +280,7 @@ function SmsThreadBubble({ entry }: { entry: SmsLogEntry }) {
   return (
     <div className={`flex ${outbound ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
+        className={`max-w-[80%] rounded-sm px-3 py-2 text-sm ${
           failed
             ? "bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400"
             : outbound
@@ -333,7 +333,7 @@ function SmsThread({ clientId }: { clientId: number }) {
   return (
     <div>
       <h3 className="mb-2 text-sm font-medium text-stone-500">💬 SMS</h3>
-      <div className="max-h-72 space-y-2 overflow-y-auto rounded-2xl bg-stone-50 p-3 dark:bg-stone-900">
+      <div className="max-h-72 space-y-2 overflow-y-auto rounded-sm bg-stone-50 p-3 dark:bg-stone-900">
         {log.length === 0 ? (
           <p className="text-sm text-stone-400">Brak wiadomości SMS.</p>
         ) : (
@@ -349,12 +349,12 @@ function SmsThread({ clientId }: { clientId: number }) {
             if (e.key === "Enter") send();
           }}
           placeholder="Napisz wiadomość…"
-          className="flex-1 rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="flex-1 rounded-sm border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
         <button
           onClick={send}
           disabled={sending || !text.trim()}
-          className="rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+          className="rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
         >
           Wyślij
         </button>
@@ -452,7 +452,7 @@ function ClientDetailPanel({
         </div>
         <button
           onClick={() => setEditing(true)}
-          className="rounded-2xl border border-stone-200 px-3 py-2 text-sm text-stone-600 dark:border-stone-700 dark:text-stone-300"
+          className="rounded-sm border border-stone-200 px-3 py-2 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
         >
           ✏️ Edytuj
         </button>
@@ -475,7 +475,7 @@ function ClientDetailPanel({
       </div>
 
       {client.notes && (
-        <p className="rounded-2xl bg-stone-50 p-3 text-sm text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+        <p className="rounded-sm bg-stone-50 p-3 text-sm text-stone-600 dark:bg-stone-800 dark:text-stone-300">
           {client.notes}
         </p>
       )}
@@ -511,7 +511,7 @@ function ClientDetailPanel({
           <h3 className="text-sm font-medium text-stone-500">Podpisane dokumenty</h3>
           <button
             onClick={() => setSigning(true)}
-            className="rounded-2xl border border-gold-200 px-3 py-1.5 text-xs font-medium text-gold-600 dark:border-stone-700"
+            className="rounded-sm border border-gold-200 px-3 py-1.5 text-xs font-medium text-gold-600 dark:border-stone-700"
           >
             ✍️ Podpisz dokument
           </button>
@@ -523,7 +523,7 @@ function ClientDetailPanel({
             {documents.map((d) => (
               <div
                 key={d.id}
-                className="flex items-center justify-between rounded-2xl bg-stone-50 px-4 py-3 text-sm dark:bg-stone-800"
+                className="flex items-center justify-between rounded-sm bg-stone-50 px-4 py-3 text-sm dark:bg-stone-800"
               >
                 <a
                   href={documentsApi.clientDocumentFileUrl(clientId, d.id)}
@@ -628,14 +628,14 @@ export default function ClientsView() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="🔍 Szukaj klientki…"
-            className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
           />
           <button
             onClick={() => {
               setAdding(true);
               setSelectedId(null);
             }}
-            className="w-full rounded-2xl bg-gold-500 px-3 py-2.5 text-sm font-medium text-white hover:bg-gold-600"
+            className="w-full rounded-sm bg-gold-500 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-white hover:bg-gold-600"
           >
             + Nowa klientka
           </button>
@@ -652,7 +652,7 @@ export default function ClientsView() {
                     setSelectedId(c.id);
                     setAdding(false);
                   }}
-                  className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ${
+                  className={`flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left ${
                     selectedId === c.id
                       ? "bg-white shadow-sm dark:bg-stone-800"
                       : "hover:bg-white/60 dark:hover:bg-stone-800/60"
@@ -680,7 +680,7 @@ export default function ClientsView() {
             <button onClick={() => setAdding(false)} className="mb-3 text-sm text-gold-500 hover:underline sm:hidden">
               ← Wszystkie klientki
             </button>
-            <h2 className="mb-4 text-lg font-semibold text-stone-900 dark:text-stone-100">Nowa klientka</h2>
+            <h2 className="mb-4 font-display text-xl italic text-stone-900 dark:text-stone-100">Nowa klientka</h2>
             <ClientForm_
               onCancel={() => setAdding(false)}
               onSave={async (form) => {

@@ -35,7 +35,7 @@ function TransactionModal({
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
       <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
+          <h2 className="font-display text-xl italic text-stone-900 dark:text-stone-100">
             {isIncome ? "+ Nowy dochód" : "+ Nowy koszt"}
           </h2>
           <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
@@ -50,7 +50,7 @@ function TransactionModal({
                 type="number"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+                className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
               />
             </div>
             <div className="flex-1">
@@ -59,7 +59,7 @@ function TransactionModal({
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder={isIncome ? "np. sprzedaż produktu" : "np. materiały"}
-                className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+                className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
               />
             </div>
           </div>
@@ -68,7 +68,7 @@ function TransactionModal({
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+              className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
             />
           </div>
           {error && <p className="text-sm text-red-500">{error}</p>}
@@ -85,13 +85,13 @@ function TransactionModal({
                 }
               }}
               disabled={!amount || !category.trim() || saving}
-              className="flex-1 rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+              className="flex-1 rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
             >
               {isIncome ? "Zapisz dochód" : "Zapisz koszt"}
             </button>
             <button
               onClick={onClose}
-              className="rounded-2xl border border-stone-200 px-4 py-2.5 text-sm text-stone-600 dark:border-stone-700 dark:text-stone-300"
+              className="rounded-sm border border-stone-200 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
             >
               Anuluj
             </button>
@@ -147,7 +147,7 @@ export default function FinanceView() {
             <button
               key={p.value}
               onClick={() => setPeriod(p.value)}
-              className={`rounded-2xl px-4 py-2 text-sm font-medium ${
+              className={`rounded-sm px-4 py-2 text-sm font-medium ${
                 period === p.value ? "bg-gold-500 text-white" : "bg-white text-stone-500 dark:bg-stone-800"
               }`}
             >
@@ -157,7 +157,7 @@ export default function FinanceView() {
         </div>
 
         {error && (
-          <div className="mb-4 rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
+          <div className="mb-4 rounded-sm bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
             {error}
           </div>
         )}
@@ -213,7 +213,7 @@ export default function FinanceView() {
                 {income.map((row) => (
                   <div
                     key={row.id}
-                    className="flex items-center justify-between rounded-2xl bg-white p-3 text-sm shadow-sm dark:bg-stone-800"
+                    className="flex items-center justify-between rounded-sm bg-white p-3 text-sm shadow-sm dark:bg-stone-800"
                   >
                     <div>
                       <p className="font-medium text-stone-800 dark:text-stone-200">{row.label}</p>
@@ -253,7 +253,7 @@ export default function FinanceView() {
                 {expenses.map((e) => (
                   <div
                     key={e.id}
-                    className="flex items-center justify-between rounded-2xl bg-white p-3 text-sm shadow-sm dark:bg-stone-800"
+                    className="flex items-center justify-between rounded-sm bg-white p-3 text-sm shadow-sm dark:bg-stone-800"
                   >
                     <div>
                       <p className="font-medium text-stone-800 dark:text-stone-200">{e.category}</p>

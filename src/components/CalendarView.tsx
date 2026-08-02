@@ -82,10 +82,10 @@ function ClientPicker({
         }}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder="🔍 Szukaj klientki…"
-        className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+        className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
       />
       {open && (
-        <div className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-2xl border border-gold-200 bg-white shadow-lg dark:border-stone-700 dark:bg-stone-900">
+        <div className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-sm border border-gold-200 bg-white shadow-lg dark:border-stone-700 dark:bg-stone-900">
           {filtered.length === 0 && <p className="p-3 text-sm text-stone-400">Brak wyników.</p>}
           {filtered.map((c) => (
             <button
@@ -154,7 +154,7 @@ function AppointmentFormFields({
         <select
           value={treatmentId}
           onChange={(e) => selectTreatment(Number(e.target.value))}
-          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         >
           {treatments.map((t) => (
             <option key={t.id} value={t.id}>
@@ -170,7 +170,7 @@ function AppointmentFormFields({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
           />
         </div>
         <div className="flex-1">
@@ -179,7 +179,7 @@ function AppointmentFormFields({
             type="time"
             value={time}
             onChange={(e) => setTime(e.target.value)}
-            className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
           />
         </div>
       </div>
@@ -189,7 +189,7 @@ function AppointmentFormFields({
           type="number"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
-          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
       <div className="mb-4">
@@ -199,7 +199,7 @@ function AppointmentFormFields({
           onChange={(e) => setNote(e.target.value)}
           rows={3}
           placeholder="np. uwagi, alergie, prośby klientki…"
-          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
     </>
@@ -242,7 +242,7 @@ function NewAppointmentPopup({
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
       <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">+ Nowa wizyta — {time}</h2>
+          <h2 className="font-display text-xl italic text-stone-900 dark:text-stone-100">+ Nowa wizyta — {time}</h2>
           <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
             ✕
           </button>
@@ -250,7 +250,7 @@ function NewAppointmentPopup({
         {clients.length === 0 ? (
           <p className="text-sm text-stone-400">Dodaj najpierw klientkę w zakładce Klientki.</p>
         ) : treatments.length === 0 ? (
-          <div className="rounded-2xl bg-stone-50 p-3 text-sm text-stone-500 dark:bg-stone-800">
+          <div className="rounded-sm bg-stone-50 p-3 text-sm text-stone-500 dark:bg-stone-800">
             Brak zabiegów w cenniku.{" "}
             <button onClick={onGoToTreatments} className="text-gold-500 hover:underline">
               Dodaj pierwszy zabieg
@@ -296,13 +296,13 @@ function NewAppointmentPopup({
                   }
                 }}
                 disabled={!clientId || !treatmentId || saving}
-                className="flex-1 rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+                className="flex-1 rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
               >
                 Umów wizytę
               </button>
               <button
                 onClick={onClose}
-                className="rounded-2xl border border-stone-200 bg-white px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+                className="rounded-sm border border-stone-200 bg-white px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
               >
                 Anuluj
               </button>
@@ -346,7 +346,7 @@ function TomorrowRemindersPopup({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
       <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">📅 Przypomnienia na jutro</h2>
+          <h2 className="font-display text-xl italic text-stone-900 dark:text-stone-100">📅 Przypomnienia na jutro</h2>
           <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
             ✕
           </button>
@@ -367,7 +367,7 @@ function TomorrowRemindersPopup({ onClose }: { onClose: () => void }) {
               {candidates.map((c) => (
                 <label
                   key={c.appointment_id}
-                  className="flex items-center gap-2 rounded-2xl bg-stone-50 px-3 py-2 text-sm dark:bg-stone-800"
+                  className="flex items-center gap-2 rounded-sm bg-stone-50 px-3 py-2 text-sm dark:bg-stone-800"
                 >
                   <input
                     type="checkbox"
@@ -399,14 +399,14 @@ function TomorrowRemindersPopup({ onClose }: { onClose: () => void }) {
             <button
               onClick={send}
               disabled={sending || excluded.size === candidates.length}
-              className="flex-1 rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+              className="flex-1 rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
             >
               {sending ? "Wysyłanie…" : `Wyślij (${candidates.length - excluded.size})`}
             </button>
           )}
           <button
             onClick={onClose}
-            className="rounded-2xl border border-stone-200 bg-white px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+            className="rounded-sm border border-stone-200 bg-white px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
           >
             {result ? "Zamknij" : "Anuluj"}
           </button>
@@ -633,7 +633,7 @@ function AppointmentModal({
               }
             }}
             disabled={saving}
-            className="flex-1 rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+            className="flex-1 rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
           >
             Zapisz
           </button>
@@ -651,13 +651,13 @@ function AppointmentModal({
               }
             }}
             disabled={saving}
-            className="rounded-2xl border border-red-200 bg-white px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 disabled:opacity-40 dark:border-red-500/30 dark:bg-stone-800 dark:text-red-400 dark:hover:bg-stone-700"
+            className="rounded-sm border border-red-200 bg-white px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 disabled:opacity-40 dark:border-red-500/30 dark:bg-stone-800 dark:text-red-400 dark:hover:bg-stone-700"
           >
             🗑️ Usuń
           </button>
           <button
             onClick={onClose}
-            className="rounded-2xl border border-stone-200 bg-white px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+            className="rounded-sm border border-stone-200 bg-white px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
           >
             Anuluj
           </button>
@@ -694,7 +694,7 @@ function DayView({
   }
 
   return (
-    <div className="rounded-2xl border border-stone-100 bg-white p-2 dark:border-stone-700 dark:bg-stone-800">
+    <div className="rounded-sm border border-stone-100 bg-white p-2 dark:border-stone-700 dark:bg-stone-800">
       <div ref={gridRef} className="relative ml-12" style={{ height: gridHeight }} onClick={handleGridClick}>
         {hours.map((h) => (
           <div
@@ -860,7 +860,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
         <div className="mb-4 flex items-center justify-between gap-2">
           <button
             onClick={goPrev}
-            className="shrink-0 whitespace-nowrap rounded-2xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+            className="shrink-0 whitespace-nowrap rounded-sm border border-stone-200 bg-white px-3 py-2 text-xs font-medium uppercase tracking-wide text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
           >
             <span className="sm:hidden">←</span>
             <span className="hidden sm:inline">
@@ -876,7 +876,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
           </h2>
           <button
             onClick={goNext}
-            className="shrink-0 whitespace-nowrap rounded-2xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+            className="shrink-0 whitespace-nowrap rounded-sm border border-stone-200 bg-white px-3 py-2 text-xs font-medium uppercase tracking-wide text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
           >
             <span className="sm:hidden">→</span>
             <span className="hidden sm:inline">
@@ -890,7 +890,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
             <button
               key={mode}
               onClick={() => setViewMode(mode)}
-              className={`shrink-0 whitespace-nowrap rounded-2xl px-4 py-2 text-sm font-medium ${
+              className={`shrink-0 whitespace-nowrap rounded-sm px-4 py-2 text-sm font-medium ${
                 viewMode === mode
                   ? "bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-900"
                   : "bg-white text-stone-500 hover:bg-stone-50 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
@@ -902,7 +902,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
         </div>
 
         {error && (
-          <div className="mb-4 rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
+          <div className="mb-4 rounded-sm bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
             {error}
           </div>
         )}
@@ -910,13 +910,13 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
         <div className="mb-4 flex flex-wrap gap-2">
           <button
             onClick={() => setSlotPopup({ date: toISODate(new Date()), time: "10:00" })}
-            className="shrink-0 whitespace-nowrap rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-gold-600"
+            className="shrink-0 whitespace-nowrap rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white hover:bg-gold-600"
           >
             + Nowa wizyta
           </button>
           <button
             onClick={() => setRemindersOpen(true)}
-            className="shrink-0 whitespace-nowrap rounded-2xl border border-stone-200 bg-white px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+            className="shrink-0 whitespace-nowrap rounded-sm border border-stone-200 bg-white px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
           >
             💬 Przypomnienia na jutro
           </button>
@@ -954,7 +954,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
                           <div
                             key={a.id}
                             onClick={() => setSelectedAppointment(a)}
-                            className="flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-2xl bg-white p-3 shadow-sm hover:ring-2 hover:ring-gold-200 dark:bg-stone-800"
+                            className="flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-sm bg-white p-3 shadow-sm hover:ring-2 hover:ring-gold-200 dark:bg-stone-800"
                           >
                             <div>
                               <p className="text-sm font-medium text-stone-800 dark:text-stone-200">

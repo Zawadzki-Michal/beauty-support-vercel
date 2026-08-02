@@ -87,7 +87,7 @@ const SignaturePad = forwardRef<SignaturePadHandle>(function SignaturePad(_props
   return (
     <canvas
       ref={canvasRef}
-      className="h-48 w-full touch-none rounded-2xl border border-gold-200 bg-white dark:border-stone-700"
+      className="h-48 w-full touch-none rounded-sm border border-gold-200 bg-white dark:border-stone-700"
       onPointerDown={start}
       onPointerMove={move}
       onPointerUp={end}

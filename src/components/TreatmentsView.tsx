@@ -36,7 +36,7 @@ function UploadTemplateForm({ onSaved }: { onSaved: () => void }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="np. Zgoda na zabieg, Ankieta zdrowotna"
-          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
       <div>
@@ -49,14 +49,14 @@ function UploadTemplateForm({ onSaved }: { onSaved: () => void }) {
         />
       </div>
       {error && (
-        <div className="rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
+        <div className="rounded-sm bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
           {error}
         </div>
       )}
       <button
         onClick={submit}
         disabled={saving || !name.trim()}
-        className="w-full rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+        className="w-full rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
       >
         {saving ? "Zapisywanie…" : "+ Dodaj dokument"}
       </button>
@@ -132,14 +132,14 @@ function CalendarImportSection() {
         <button
           onClick={importUpcoming}
           disabled={importingUpcoming}
-          className="rounded-2xl bg-gold-500 px-3 py-2 text-sm font-medium text-white disabled:opacity-40"
+          className="rounded-sm bg-gold-500 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
         >
           {importingUpcoming ? "Importowanie…" : "Importuj nadchodzące (30 dni) jako wizyty"}
         </button>
         <button
           onClick={importHistory}
           disabled={importingHistory}
-          className="rounded-2xl border border-stone-200 px-3 py-2 text-sm text-stone-600 disabled:opacity-40 dark:border-stone-700 dark:text-stone-300"
+          className="rounded-sm border border-stone-200 px-3 py-2 text-xs font-medium uppercase tracking-wide text-stone-600 disabled:opacity-40 dark:border-stone-700 dark:text-stone-300"
         >
           {importingHistory ? "Importowanie…" : "Zaimportuj historię (6 mies.) do wyszukiwarki"}
         </button>
@@ -154,13 +154,13 @@ function CalendarImportSection() {
           value={query}
           onChange={(e) => search(e.target.value)}
           placeholder="🔍 Szukaj w zaimportowanej historii kalendarza…"
-          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
         {searching && <p className="mt-1 text-xs text-stone-400">Szukanie…</p>}
         {searchResults.length > 0 && (
           <div className="mt-2 space-y-1">
             {searchResults.map((r) => (
-              <div key={r.id} className="rounded-2xl bg-stone-50 px-3 py-2 text-sm dark:bg-stone-800">
+              <div key={r.id} className="rounded-sm bg-stone-50 px-3 py-2 text-sm dark:bg-stone-800">
                 <p className="font-medium text-stone-800 dark:text-stone-200">{r.summary}</p>
                 <p className="text-xs text-stone-500">
                   {new Date(r.start_at).toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" })}
@@ -216,7 +216,7 @@ function DocumentTemplatesSection() {
       </div>
 
       {error && (
-        <div className="mb-4 rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
+        <div className="mb-4 rounded-sm bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
           {error}
         </div>
       )}
@@ -229,7 +229,7 @@ function DocumentTemplatesSection() {
         {templates.map((t) => (
           <div
             key={t.id}
-            className="flex items-center justify-between rounded-2xl bg-white p-3 text-sm shadow-sm dark:bg-stone-800"
+            className="flex items-center justify-between rounded-sm bg-white p-3 text-sm shadow-sm dark:bg-stone-800"
           >
             <a
               href={documentsApi.templateFileUrl(t.id)}
@@ -283,7 +283,7 @@ function TreatmentGroup({
   remove: (id: number, name: string) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-gold-100 dark:border-stone-800">
+    <div className="overflow-hidden rounded-sm border border-gold-100 dark:border-stone-800">
       <button
         onClick={onToggle}
         className="flex w-full items-center justify-between bg-gold-50/60 px-4 py-2.5 text-left text-sm font-medium text-stone-700 hover:bg-gold-50 dark:bg-stone-800/60 dark:text-stone-200 dark:hover:bg-stone-800"
@@ -299,13 +299,13 @@ function TreatmentGroup({
             editingId === t.id ? (
               <div
                 key={t.id}
-                className="space-y-2 rounded-2xl border border-gold-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900"
+                className="space-y-2 rounded-sm border border-gold-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900"
               >
                 <input
                   value={editForm.name}
                   onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
                   placeholder="Nazwa"
-                  className="w-full rounded-2xl border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                  className="w-full rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
                 />
                 <div className="flex gap-2">
                   <input
@@ -313,26 +313,26 @@ function TreatmentGroup({
                     value={editForm.price_pln}
                     onChange={(e) => setEditForm((f) => ({ ...f, price_pln: e.target.value }))}
                     placeholder="Cena (zł)"
-                    className="w-1/2 rounded-2xl border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                    className="w-1/2 rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
                   />
                   <input
                     type="number"
                     value={editForm.duration_minutes}
                     onChange={(e) => setEditForm((f) => ({ ...f, duration_minutes: e.target.value }))}
                     placeholder="Czas (min)"
-                    className="w-1/2 rounded-2xl border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                    className="w-1/2 rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
                   />
                 </div>
                 <div className="flex gap-2">
                   <button
                     onClick={() => submitEdit(t.id)}
-                    className="flex-1 rounded-2xl bg-gold-500 px-3 py-2 text-sm font-medium text-white"
+                    className="flex-1 rounded-sm bg-gold-500 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white"
                   >
                     Zapisz
                   </button>
                   <button
                     onClick={cancelEdit}
-                    className="rounded-2xl border border-stone-200 px-3 py-2 text-sm text-stone-600 dark:border-stone-700 dark:text-stone-300"
+                    className="rounded-sm border border-stone-200 px-3 py-2 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
                   >
                     Anuluj
                   </button>
@@ -341,7 +341,7 @@ function TreatmentGroup({
             ) : (
               <div
                 key={t.id}
-                className="flex items-center justify-between rounded-2xl bg-stone-50 px-4 py-3 text-sm dark:bg-stone-800"
+                className="flex items-center justify-between rounded-sm bg-stone-50 px-4 py-3 text-sm dark:bg-stone-800"
               >
                 <div>
                   <p className="font-medium text-stone-800 dark:text-stone-200">{t.name}</p>
@@ -428,14 +428,17 @@ export default function TreatmentsView() {
 
   return (
     <div className="mx-auto max-w-2xl p-4 sm:p-6">
-      <h1 className="font-display mb-1 text-2xl text-stone-900 dark:text-stone-100">Narzędzia</h1>
+      <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.25em] text-gold-600 dark:text-gold-500">
+        Kosmetologia Estetyczna
+      </p>
+      <h1 className="font-display mb-1 text-2xl italic text-stone-900 dark:text-stone-100">Narzędzia</h1>
       <p className="mb-4 text-sm text-stone-500">
         Cennik zabiegów. Reszta narzędzi (szablony SMS, status telefonu, import z kalendarza) trafi tu w
         kolejnych fazach — patrz ROADMAP.md.
       </p>
 
       {error && (
-        <div className="mb-4 rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
+        <div className="mb-4 rounded-sm bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
           {error}
         </div>
       )}
@@ -444,7 +447,7 @@ export default function TreatmentsView() {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="🔍 Szukaj zabiegu…"
-        className="mb-3 w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+        className="mb-3 w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
       />
 
       <div className="mb-4 space-y-2">
@@ -496,12 +499,12 @@ export default function TreatmentsView() {
       </div>
 
       {adding ? (
-        <div className="space-y-2 rounded-2xl border border-gold-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900">
+        <div className="space-y-2 rounded-sm border border-gold-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900">
           <input
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             placeholder="Nazwa zabiegu"
-            className="w-full rounded-2xl border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+            className="w-full rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
           />
           <div className="flex gap-2">
             <input
@@ -509,21 +512,21 @@ export default function TreatmentsView() {
               value={form.price_pln}
               onChange={(e) => setForm((f) => ({ ...f, price_pln: e.target.value }))}
               placeholder="Cena (zł)"
-              className="w-1/2 rounded-2xl border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className="w-1/2 rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
             />
             <input
               type="number"
               value={form.duration_minutes}
               onChange={(e) => setForm((f) => ({ ...f, duration_minutes: e.target.value }))}
               placeholder="Czas (min)"
-              className="w-1/2 rounded-2xl border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className="w-1/2 rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
             />
           </div>
           <div className="flex gap-2">
             <button
               onClick={submitNew}
               disabled={!form.name.trim() || !form.price_pln || !form.duration_minutes}
-              className="flex-1 rounded-2xl bg-gold-500 px-3 py-2 text-sm font-medium text-white disabled:opacity-40"
+              className="flex-1 rounded-sm bg-gold-500 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
             >
               Dodaj
             </button>
@@ -532,7 +535,7 @@ export default function TreatmentsView() {
                 setAdding(false);
                 setForm(emptyForm);
               }}
-              className="rounded-2xl border border-stone-200 px-3 py-2 text-sm text-stone-600 dark:border-stone-700 dark:text-stone-300"
+              className="rounded-sm border border-stone-200 px-3 py-2 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
             >
               Anuluj
             </button>
@@ -541,7 +544,7 @@ export default function TreatmentsView() {
       ) : (
         <button
           onClick={() => setAdding(true)}
-          className="w-full rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-gold-600"
+          className="w-full rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white hover:bg-gold-600"
         >
           + Nowy zabieg
         </button>

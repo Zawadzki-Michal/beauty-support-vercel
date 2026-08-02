@@ -28,9 +28,9 @@ export default function NavBar() {
             href={tab.ready ? tab.href : "#"}
             aria-disabled={!tab.ready}
             title={tab.ready ? undefined : "Wkrótce"}
-            className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium transition sm:flex-none sm:rounded-2xl sm:py-3 ${
+            className={`flex flex-1 flex-col items-center gap-1 border-l-2 border-transparent py-2.5 text-[10px] font-medium uppercase tracking-[0.15em] transition sm:flex-none sm:items-start sm:py-3 sm:pl-3 ${
               active
-                ? "text-gold-500 sm:bg-gold-50 sm:dark:bg-gold-500/10"
+                ? "text-gold-500 sm:border-gold-500"
                 : tab.ready
                   ? "text-stone-400 dark:text-stone-500"
                   : "pointer-events-none text-stone-300 dark:text-stone-700"
