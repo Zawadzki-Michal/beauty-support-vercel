@@ -9,7 +9,7 @@ function Bubble({ role, content }: { role: "user" | "assistant"; content: string
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
       <div
         className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm ${
-          mine ? "bg-rose-500 text-white" : "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200"
+          mine ? "bg-gold-500 text-white" : "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200"
         }`}
       >
         {content}
@@ -88,7 +88,7 @@ export default function ChatView() {
 
       {error && <p className="px-4 text-sm text-red-500 sm:px-6">{error}</p>}
 
-      <div className="flex gap-2 border-t border-rose-100 p-3 dark:border-stone-800 sm:p-4">
+      <div className="flex gap-2 border-t border-gold-100 p-3 dark:border-stone-800 sm:p-4">
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -96,12 +96,12 @@ export default function ChatView() {
             if (e.key === "Enter") send();
           }}
           placeholder="Napisz do asystentki…"
-          className="flex-1 rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="flex-1 rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
         <button
           onClick={send}
           disabled={sending || !text.trim()}
-          className="rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+          className="rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
         >
           Wyślij
         </button>

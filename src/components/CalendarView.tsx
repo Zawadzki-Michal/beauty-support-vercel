@@ -13,7 +13,7 @@ const HOUR_HEIGHT = 56;
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
   scheduled: { label: "Zaplanowana", color: "bg-stone-100 text-stone-600 dark:bg-stone-700 dark:text-stone-300" },
   confirmed: { label: "Potwierdzona", color: "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400" },
-  completed: { label: "Wykonana", color: "bg-rose-50 text-rose-600 dark:bg-rose-500/10" },
+  completed: { label: "Wykonana", color: "bg-gold-50 text-gold-600 dark:bg-gold-500/10" },
   cancelled: { label: "Odwołana", color: "bg-stone-100 text-stone-400 line-through dark:bg-stone-800" },
   no_show: {
     label: "Nie stawiła się",
@@ -82,10 +82,10 @@ function ClientPicker({
         }}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder="🔍 Szukaj klientki…"
-        className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+        className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
       />
       {open && (
-        <div className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-2xl border border-rose-200 bg-white shadow-lg dark:border-stone-700 dark:bg-stone-900">
+        <div className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-2xl border border-gold-200 bg-white shadow-lg dark:border-stone-700 dark:bg-stone-900">
           {filtered.length === 0 && <p className="p-3 text-sm text-stone-400">Brak wyników.</p>}
           {filtered.map((c) => (
             <button
@@ -95,7 +95,7 @@ function ClientPicker({
                 setOpen(false);
                 setQuery("");
               }}
-              className="block w-full px-3 py-2 text-left text-sm hover:bg-rose-50 dark:hover:bg-stone-800"
+              className="block w-full px-3 py-2 text-left text-sm hover:bg-gold-50 dark:hover:bg-stone-800"
             >
               {c.name}
             </button>
@@ -154,7 +154,7 @@ function AppointmentFormFields({
         <select
           value={treatmentId}
           onChange={(e) => selectTreatment(Number(e.target.value))}
-          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         >
           {treatments.map((t) => (
             <option key={t.id} value={t.id}>
@@ -170,7 +170,7 @@ function AppointmentFormFields({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
           />
         </div>
         <div className="flex-1">
@@ -179,7 +179,7 @@ function AppointmentFormFields({
             type="time"
             value={time}
             onChange={(e) => setTime(e.target.value)}
-            className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
           />
         </div>
       </div>
@@ -189,7 +189,7 @@ function AppointmentFormFields({
           type="number"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
-          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
       <div className="mb-4">
@@ -199,7 +199,7 @@ function AppointmentFormFields({
           onChange={(e) => setNote(e.target.value)}
           rows={3}
           placeholder="np. uwagi, alergie, prośby klientki…"
-          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
     </>
@@ -252,7 +252,7 @@ function NewAppointmentPopup({
         ) : treatments.length === 0 ? (
           <div className="rounded-2xl bg-stone-50 p-3 text-sm text-stone-500 dark:bg-stone-800">
             Brak zabiegów w cenniku.{" "}
-            <button onClick={onGoToTreatments} className="text-rose-500 hover:underline">
+            <button onClick={onGoToTreatments} className="text-gold-500 hover:underline">
               Dodaj pierwszy zabieg
             </button>
             .
@@ -296,7 +296,7 @@ function NewAppointmentPopup({
                   }
                 }}
                 disabled={!clientId || !treatmentId || saving}
-                className="flex-1 rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+                className="flex-1 rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
               >
                 Umów wizytę
               </button>
@@ -380,7 +380,7 @@ function TomorrowRemindersPopup({ onClose }: { onClose: () => void }) {
                         return next;
                       })
                     }
-                    className="h-4 w-4 rounded accent-rose-500"
+                    className="h-4 w-4 rounded accent-gold-500"
                   />
                   <span className="flex-1">
                     {new Date(c.scheduled_at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}{" "}
@@ -399,7 +399,7 @@ function TomorrowRemindersPopup({ onClose }: { onClose: () => void }) {
             <button
               onClick={send}
               disabled={sending || excluded.size === candidates.length}
-              className="flex-1 rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+              className="flex-1 rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
             >
               {sending ? "Wysyłanie…" : `Wyślij (${candidates.length - excluded.size})`}
             </button>
@@ -503,7 +503,7 @@ function AppointmentModal({
       <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">{appointment.client_name}</h2>
+            <h2 className="font-display text-xl text-stone-900 dark:text-stone-100">{appointment.client_name}</h2>
             <p className="text-xs text-stone-500">{appointment.treatment_name}</p>
           </div>
           <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
@@ -515,7 +515,7 @@ function AppointmentModal({
           <span className={`inline-block rounded-full px-2.5 py-1 text-xs ${status.color}`}>{status.label}</span>
           <button
             onClick={() => onViewClient(appointment.client_id)}
-            className="rounded-full bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/20"
+            className="rounded-full bg-gold-50 px-3 py-1.5 text-xs font-medium text-gold-600 hover:bg-gold-100 dark:bg-gold-500/10 dark:text-gold-400 dark:hover:bg-gold-500/20"
           >
             👤 Zobacz profil klientki
           </button>
@@ -536,7 +536,7 @@ function AppointmentModal({
               <button
                 onClick={() => changeStatus("completed")}
                 disabled={saving}
-                className="shrink-0 whitespace-nowrap rounded-full bg-rose-50 px-3 py-1.5 text-xs text-rose-600 disabled:opacity-40 dark:bg-rose-500/10"
+                className="shrink-0 whitespace-nowrap rounded-full bg-gold-50 px-3 py-1.5 text-xs text-gold-600 disabled:opacity-40 dark:bg-gold-500/10"
               >
                 ✓ Wykonana
               </button>
@@ -633,7 +633,7 @@ function AppointmentModal({
               }
             }}
             disabled={saving}
-            className="flex-1 rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+            className="flex-1 rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
           >
             Zapisz
           </button>
@@ -867,7 +867,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
               ← {viewMode === "month" ? "Poprzedni miesiąc" : viewMode === "day" ? "Poprzedni dzień" : "Poprzedni tydzień"}
             </span>
           </button>
-          <h2 className="min-w-0 truncate text-center text-sm font-medium text-stone-600 dark:text-stone-300">
+          <h2 className="font-display min-w-0 truncate text-center text-lg italic text-stone-700 dark:text-stone-300">
             {viewMode === "month"
               ? monthCursor.toLocaleDateString("pl-PL", { month: "long", year: "numeric" })
               : viewMode === "day"
@@ -910,7 +910,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
         <div className="mb-4 flex flex-wrap gap-2">
           <button
             onClick={() => setSlotPopup({ date: toISODate(new Date()), time: "10:00" })}
-            className="shrink-0 whitespace-nowrap rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-rose-600"
+            className="shrink-0 whitespace-nowrap rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-gold-600"
           >
             + Nowa wizyta
           </button>
@@ -940,7 +940,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
                 <div key={i}>
                   <button
                     onClick={() => goToDay(day)}
-                    className="mb-2 block text-left text-sm font-semibold text-stone-500 hover:text-rose-500 hover:underline"
+                    className="mb-2 block text-left text-sm font-semibold text-stone-500 hover:text-gold-500 hover:underline"
                   >
                     {DAY_NAMES[i]}, {day.toLocaleDateString("pl-PL", { day: "numeric", month: "long" })}
                   </button>
@@ -954,7 +954,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
                           <div
                             key={a.id}
                             onClick={() => setSelectedAppointment(a)}
-                            className="flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-2xl bg-white p-3 shadow-sm hover:ring-2 hover:ring-rose-200 dark:bg-stone-800"
+                            className="flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-2xl bg-white p-3 shadow-sm hover:ring-2 hover:ring-gold-200 dark:bg-stone-800"
                           >
                             <div>
                               <p className="text-sm font-medium text-stone-800 dark:text-stone-200">
@@ -1019,10 +1019,10 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
                       onClick={() => goToDay(day)}
                       className={`mb-1 text-xs ${
                         isToday
-                          ? "inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 font-semibold text-white"
+                          ? "inline-flex h-5 w-5 items-center justify-center rounded-full bg-gold-500 font-semibold text-white"
                           : inMonth
-                            ? "text-stone-500 hover:text-rose-500"
-                            : "text-stone-300 hover:text-rose-400 dark:text-stone-600"
+                            ? "text-stone-500 hover:text-gold-500"
+                            : "text-stone-300 hover:text-gold-400 dark:text-stone-600"
                       }`}
                     >
                       {day.getDate()}

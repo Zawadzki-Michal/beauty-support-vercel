@@ -53,7 +53,7 @@ function ClientForm_({
         <input
           value={form.name}
           onChange={(e) => set("name", e.target.value)}
-          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
       <div>
@@ -61,7 +61,7 @@ function ClientForm_({
         <input
           value={form.phone}
           onChange={(e) => set("phone", e.target.value)}
-          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
       <label className="flex items-center gap-2 text-sm">
@@ -69,7 +69,7 @@ function ClientForm_({
           type="checkbox"
           checked={form.has_whatsapp}
           onChange={(e) => set("has_whatsapp", e.target.checked)}
-          className="h-5 w-5 rounded accent-rose-500"
+          className="h-5 w-5 rounded accent-gold-500"
         />
         🟢 Ten numer ma WhatsApp
       </label>
@@ -78,7 +78,7 @@ function ClientForm_({
         <input
           value={form.facebook_handle}
           onChange={(e) => set("facebook_handle", e.target.value)}
-          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
       <div>
@@ -91,7 +91,7 @@ function ClientForm_({
               onClick={() => set("preferred_channel", c.value)}
               className={`flex-1 rounded-2xl border px-3 py-2.5 text-sm ${
                 form.preferred_channel === c.value
-                  ? "border-rose-400 bg-rose-50 text-rose-600 dark:bg-rose-500/10"
+                  ? "border-gold-400 bg-gold-50 text-gold-600 dark:bg-gold-500/10"
                   : "border-stone-200 text-stone-500 dark:border-stone-700"
               }`}
             >
@@ -106,14 +106,14 @@ function ClientForm_({
           value={form.notes}
           onChange={(e) => set("notes", e.target.value)}
           rows={3}
-          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
       <div className="flex gap-2">
         <button
           onClick={() => onSave(form)}
           disabled={!form.name.trim() || !form.phone.trim()}
-          className="flex-1 rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+          className="flex-1 rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
         >
           Zapisz
         </button>
@@ -132,10 +132,10 @@ function PhoneLink({ phone }: { phone: string }) {
   const dialable = phone.replace(/[^\d+]/g, "");
   return (
     <div className="flex gap-3 text-sm">
-      <a href={`tel:${dialable}`} className="text-stone-500 hover:text-rose-500 hover:underline">
+      <a href={`tel:${dialable}`} className="text-stone-500 hover:text-gold-500 hover:underline">
         📞 {phone}
       </a>
-      <a href={`sms:${dialable}`} className="text-stone-500 hover:text-rose-500 hover:underline">
+      <a href={`sms:${dialable}`} className="text-stone-500 hover:text-gold-500 hover:underline">
         💬 SMS
       </a>
     </div>
@@ -227,7 +227,7 @@ function SignDocumentPanel({
               <select
                 value={templateId}
                 onChange={(e) => setTemplateId(Number(e.target.value))}
-                className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+                className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
               >
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -241,7 +241,7 @@ function SignDocumentPanel({
             <SignaturePad ref={padRef} />
             <button
               onClick={() => padRef.current?.clear()}
-              className="mt-2 text-xs text-stone-500 hover:text-rose-500"
+              className="mt-2 text-xs text-stone-500 hover:text-gold-500"
             >
               Wyczyść podpis
             </button>
@@ -256,7 +256,7 @@ function SignDocumentPanel({
               <button
                 onClick={submit}
                 disabled={saving}
-                className="flex-1 rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+                className="flex-1 rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
               >
                 {saving ? "Zapisywanie…" : "Podpisz"}
               </button>
@@ -284,12 +284,12 @@ function SmsThreadBubble({ entry }: { entry: SmsLogEntry }) {
           failed
             ? "bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400"
             : outbound
-              ? "bg-rose-500 text-white"
+              ? "bg-gold-500 text-white"
               : "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200"
         }`}
       >
         <p className="whitespace-pre-wrap">{entry.body}</p>
-        <p className={`mt-1 text-[10px] ${outbound && !failed ? "text-rose-100" : "opacity-60"}`}>
+        <p className={`mt-1 text-[10px] ${outbound && !failed ? "text-gold-100" : "opacity-60"}`}>
           {new Date(entry.created_at).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" })}
           {entry.kind && ` · ${entry.kind === "booking" ? "potwierdzenie rezerwacji" : "przypomnienie"}`}
           {failed && ` · błąd: ${entry.error}`}
@@ -349,12 +349,12 @@ function SmsThread({ clientId }: { clientId: number }) {
             if (e.key === "Enter") send();
           }}
           placeholder="Napisz wiadomość…"
-          className="flex-1 rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="flex-1 rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
         <button
           onClick={send}
           disabled={sending || !text.trim()}
-          className="rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+          className="rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
         >
           Wyślij
         </button>
@@ -407,7 +407,7 @@ function ClientDetailPanel({
   if (editing) {
     return (
       <div className="p-4 sm:p-6">
-        <button onClick={onBack} className="mb-3 text-sm text-rose-500 hover:underline sm:hidden">
+        <button onClick={onBack} className="mb-3 text-sm text-gold-500 hover:underline sm:hidden">
           ← Wszystkie klientki
         </button>
         <ClientForm_
@@ -442,12 +442,12 @@ function ClientDetailPanel({
 
   return (
     <div className="space-y-5 p-4 sm:p-6">
-      <button onClick={onBack} className="text-sm text-rose-500 hover:underline sm:hidden">
+      <button onClick={onBack} className="text-sm text-gold-500 hover:underline sm:hidden">
         ← Wszystkie klientki
       </button>
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-xl font-semibold text-stone-900 dark:text-stone-100">{client.name}</h2>
+          <h2 className="font-display text-2xl text-stone-900 dark:text-stone-100">{client.name}</h2>
           <PhoneLink phone={client.phone} />
         </div>
         <button
@@ -469,7 +469,7 @@ function ClientDetailPanel({
             📘 {client.facebook_handle}
           </span>
         )}
-        <span className="rounded-full bg-rose-50 px-3 py-1 text-rose-600 dark:bg-rose-500/10">
+        <span className="rounded-full bg-gold-50 px-3 py-1 text-gold-600 dark:bg-gold-500/10">
           Preferuje: {channel?.icon} {channel?.label}
         </span>
       </div>
@@ -511,7 +511,7 @@ function ClientDetailPanel({
           <h3 className="text-sm font-medium text-stone-500">Podpisane dokumenty</h3>
           <button
             onClick={() => setSigning(true)}
-            className="rounded-2xl border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-600 dark:border-stone-700"
+            className="rounded-2xl border border-gold-200 px-3 py-1.5 text-xs font-medium text-gold-600 dark:border-stone-700"
           >
             ✍️ Podpisz dokument
           </button>
@@ -529,7 +529,7 @@ function ClientDetailPanel({
                   href={documentsApi.clientDocumentFileUrl(clientId, d.id)}
                   target="_blank"
                   rel="noreferrer"
-                  className="min-w-0 flex-1 truncate font-medium text-stone-800 hover:text-rose-500 dark:text-stone-200"
+                  className="min-w-0 flex-1 truncate font-medium text-stone-800 hover:text-gold-500 dark:text-stone-200"
                 >
                   📄 {d.document_type}
                   <span className="ml-2 text-xs font-normal text-stone-500">
@@ -621,21 +621,21 @@ export default function ClientsView() {
       <div
         className={`${
           selectedId != null || adding ? "hidden" : "flex"
-        } h-full shrink-0 flex-col border-rose-100 dark:border-stone-800 sm:flex sm:h-full sm:w-80 sm:border-b-0 sm:border-r`}
+        } h-full shrink-0 flex-col border-gold-100 dark:border-stone-800 sm:flex sm:h-full sm:w-80 sm:border-b-0 sm:border-r`}
       >
         <div className="space-y-2 p-3">
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="🔍 Szukaj klientki…"
-            className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-gold-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
           />
           <button
             onClick={() => {
               setAdding(true);
               setSelectedId(null);
             }}
-            className="w-full rounded-2xl bg-rose-500 px-3 py-2.5 text-sm font-medium text-white hover:bg-rose-600"
+            className="w-full rounded-2xl bg-gold-500 px-3 py-2.5 text-sm font-medium text-white hover:bg-gold-600"
           >
             + Nowa klientka
           </button>
@@ -658,7 +658,7 @@ export default function ClientsView() {
                       : "hover:bg-white/60 dark:hover:bg-stone-800/60"
                   }`}
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-sm font-semibold text-rose-600 dark:bg-rose-500/20">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-100 text-sm font-semibold text-gold-600 dark:bg-gold-500/20">
                     {c.name.charAt(0).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -677,7 +677,7 @@ export default function ClientsView() {
         <ErrorBanner message={error} />
         {adding && (
           <div className="p-4 sm:p-6">
-            <button onClick={() => setAdding(false)} className="mb-3 text-sm text-rose-500 hover:underline sm:hidden">
+            <button onClick={() => setAdding(false)} className="mb-3 text-sm text-gold-500 hover:underline sm:hidden">
               ← Wszystkie klientki
             </button>
             <h2 className="mb-4 text-lg font-semibold text-stone-900 dark:text-stone-100">Nowa klientka</h2>

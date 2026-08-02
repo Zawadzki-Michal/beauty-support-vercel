@@ -15,7 +15,11 @@ export default function NavBar() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex shrink-0 justify-around border-t border-rose-100 bg-white pb-[env(safe-area-inset-bottom)] dark:border-stone-800 dark:bg-stone-900 sm:border-t-0 sm:border-r sm:flex-col sm:justify-start sm:gap-2 sm:p-3">
+    <nav className="flex shrink-0 justify-around border-t border-gold-100 bg-white pb-[env(safe-area-inset-bottom)] dark:border-stone-800 dark:bg-stone-900 sm:border-t-0 sm:border-r sm:flex-col sm:justify-start sm:gap-2 sm:p-3">
+      <div className="hidden px-2 pb-4 pt-1 sm:block">
+        <p className="font-display text-lg italic text-stone-900 dark:text-stone-100">Beauty Support</p>
+        <p className="text-[10px] uppercase tracking-[0.2em] text-gold-600 dark:text-gold-500">Kosmetologia Estetyczna</p>
+      </div>
       {TABS.map((tab) => {
         const active = tab.ready && pathname.startsWith(tab.href);
         return (
@@ -26,7 +30,7 @@ export default function NavBar() {
             title={tab.ready ? undefined : "Wkrótce"}
             className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium transition sm:flex-none sm:rounded-2xl sm:py-3 ${
               active
-                ? "text-rose-500 sm:bg-rose-50 sm:dark:bg-rose-500/10"
+                ? "text-gold-500 sm:bg-gold-50 sm:dark:bg-gold-500/10"
                 : tab.ready
                   ? "text-stone-400 dark:text-stone-500"
                   : "pointer-events-none text-stone-300 dark:text-stone-700"

@@ -29,14 +29,14 @@ function UploadTemplateForm({ onSaved }: { onSaved: () => void }) {
   }
 
   return (
-    <div className="space-y-3 rounded-3xl border border-rose-200 bg-white p-4 shadow-sm dark:border-stone-700 dark:bg-stone-900">
+    <div className="space-y-3 rounded-3xl border border-gold-200 bg-white p-4 shadow-sm dark:border-stone-700 dark:bg-stone-900">
       <div>
         <label className="mb-1 block text-xs font-medium text-stone-500">Nazwa dokumentu</label>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="np. Zgoda na zabieg, Ankieta zdrowotna"
-          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
       </div>
       <div>
@@ -56,7 +56,7 @@ function UploadTemplateForm({ onSaved }: { onSaved: () => void }) {
       <button
         onClick={submit}
         disabled={saving || !name.trim()}
-        className="w-full rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+        className="w-full rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
       >
         {saving ? "Zapisywanie…" : "+ Dodaj dokument"}
       </button>
@@ -121,7 +121,7 @@ function CalendarImportSection() {
   }
 
   return (
-    <div className="space-y-3 rounded-3xl border border-rose-200 bg-white p-4 shadow-sm dark:border-stone-700 dark:bg-stone-900">
+    <div className="space-y-3 rounded-3xl border border-gold-200 bg-white p-4 shadow-sm dark:border-stone-700 dark:bg-stone-900">
       <h3 className="text-sm font-medium text-stone-500">📅 Import z Google Calendar</h3>
       <p className="text-xs text-stone-400">
         Wydarzenia wpisane bezpośrednio w kalendarzu (nie przez tę appkę) można zaimportować jako wizyty albo tylko
@@ -132,7 +132,7 @@ function CalendarImportSection() {
         <button
           onClick={importUpcoming}
           disabled={importingUpcoming}
-          className="rounded-2xl bg-rose-500 px-3 py-2 text-sm font-medium text-white disabled:opacity-40"
+          className="rounded-2xl bg-gold-500 px-3 py-2 text-sm font-medium text-white disabled:opacity-40"
         >
           {importingUpcoming ? "Importowanie…" : "Importuj nadchodzące (30 dni) jako wizyty"}
         </button>
@@ -154,7 +154,7 @@ function CalendarImportSection() {
           value={query}
           onChange={(e) => search(e.target.value)}
           placeholder="🔍 Szukaj w zaimportowanej historii kalendarza…"
-          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          className="w-full rounded-2xl border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
         {searching && <p className="mt-1 text-xs text-stone-400">Szukanie…</p>}
         {searchResults.length > 0 && (
@@ -235,7 +235,7 @@ function DocumentTemplatesSection() {
               href={documentsApi.templateFileUrl(t.id)}
               target="_blank"
               rel="noreferrer"
-              className="min-w-0 flex-1 truncate font-medium text-stone-800 hover:text-rose-500 dark:text-stone-200"
+              className="min-w-0 flex-1 truncate font-medium text-stone-800 hover:text-gold-500 dark:text-stone-200"
             >
               📄 {t.name}
             </a>
@@ -309,7 +309,7 @@ export default function TreatmentsView() {
 
   return (
     <div className="mx-auto max-w-2xl p-4 sm:p-6">
-      <h1 className="mb-1 text-lg font-semibold text-stone-900 dark:text-stone-100">🛠️ Narzędzia</h1>
+      <h1 className="font-display mb-1 text-2xl text-stone-900 dark:text-stone-100">Narzędzia</h1>
       <p className="mb-4 text-sm text-stone-500">
         Cennik zabiegów. Reszta narzędzi (szablony SMS, status telefonu, import z kalendarza) trafi tu w
         kolejnych fazach — patrz ROADMAP.md.
@@ -326,13 +326,13 @@ export default function TreatmentsView() {
           editingId === t.id ? (
             <div
               key={t.id}
-              className="space-y-2 rounded-2xl border border-rose-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900"
+              className="space-y-2 rounded-2xl border border-gold-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900"
             >
               <input
                 value={editForm.name}
                 onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
                 placeholder="Nazwa"
-                className="w-full rounded-2xl border border-rose-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                className="w-full rounded-2xl border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
               />
               <div className="flex gap-2">
                 <input
@@ -340,20 +340,20 @@ export default function TreatmentsView() {
                   value={editForm.price_pln}
                   onChange={(e) => setEditForm((f) => ({ ...f, price_pln: e.target.value }))}
                   placeholder="Cena (zł)"
-                  className="w-1/2 rounded-2xl border border-rose-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                  className="w-1/2 rounded-2xl border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
                 />
                 <input
                   type="number"
                   value={editForm.duration_minutes}
                   onChange={(e) => setEditForm((f) => ({ ...f, duration_minutes: e.target.value }))}
                   placeholder="Czas (min)"
-                  className="w-1/2 rounded-2xl border border-rose-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                  className="w-1/2 rounded-2xl border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
                 />
               </div>
               <div className="flex gap-2">
                 <button
                   onClick={() => submitEdit(t.id)}
-                  className="flex-1 rounded-2xl bg-rose-500 px-3 py-2 text-sm font-medium text-white"
+                  className="flex-1 rounded-2xl bg-gold-500 px-3 py-2 text-sm font-medium text-white"
                 >
                   Zapisz
                 </button>
@@ -377,7 +377,7 @@ export default function TreatmentsView() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => startEdit(t)} className="text-xs text-rose-500 hover:underline">
+                <button onClick={() => startEdit(t)} className="text-xs text-gold-500 hover:underline">
                   Edytuj
                 </button>
                 <button onClick={() => remove(t.id, t.name)} className="text-xs text-red-500 hover:underline">
@@ -391,12 +391,12 @@ export default function TreatmentsView() {
       </div>
 
       {adding ? (
-        <div className="space-y-2 rounded-2xl border border-rose-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900">
+        <div className="space-y-2 rounded-2xl border border-gold-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900">
           <input
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             placeholder="Nazwa zabiegu"
-            className="w-full rounded-2xl border border-rose-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+            className="w-full rounded-2xl border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
           />
           <div className="flex gap-2">
             <input
@@ -404,21 +404,21 @@ export default function TreatmentsView() {
               value={form.price_pln}
               onChange={(e) => setForm((f) => ({ ...f, price_pln: e.target.value }))}
               placeholder="Cena (zł)"
-              className="w-1/2 rounded-2xl border border-rose-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className="w-1/2 rounded-2xl border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
             />
             <input
               type="number"
               value={form.duration_minutes}
               onChange={(e) => setForm((f) => ({ ...f, duration_minutes: e.target.value }))}
               placeholder="Czas (min)"
-              className="w-1/2 rounded-2xl border border-rose-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className="w-1/2 rounded-2xl border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
             />
           </div>
           <div className="flex gap-2">
             <button
               onClick={submitNew}
               disabled={!form.name.trim() || !form.price_pln || !form.duration_minutes}
-              className="flex-1 rounded-2xl bg-rose-500 px-3 py-2 text-sm font-medium text-white disabled:opacity-40"
+              className="flex-1 rounded-2xl bg-gold-500 px-3 py-2 text-sm font-medium text-white disabled:opacity-40"
             >
               Dodaj
             </button>
@@ -436,7 +436,7 @@ export default function TreatmentsView() {
       ) : (
         <button
           onClick={() => setAdding(true)}
-          className="w-full rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-rose-600"
+          className="w-full rounded-2xl bg-gold-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-gold-600"
         >
           + Nowy zabieg
         </button>

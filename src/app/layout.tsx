@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { Montserrat, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { auth, signOut } from "@/auth";
 import NavBar from "@/components/NavBar";
+
+const montserrat = Montserrat({ subsets: ["latin", "latin-ext"], variable: "--font-montserrat" });
+const playfair = Playfair_Display({ subsets: ["latin", "latin-ext"], variable: "--font-playfair" });
 
 export const metadata: Metadata = {
   title: "Beauty Support",
@@ -16,13 +20,13 @@ export default async function RootLayout({
   const session = await auth();
 
   return (
-    <html lang="pl" className="h-full antialiased">
-      <body className="flex h-full min-h-screen flex-col bg-rose-50/40 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
+    <html lang="pl" className={`h-full antialiased ${montserrat.variable} ${playfair.variable}`}>
+      <body className="flex h-full min-h-screen flex-col bg-gold-50/40 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
         {session ? (
           <div className="flex h-screen min-h-0 flex-1 flex-col-reverse sm:flex-row">
             <NavBar />
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <header className="flex items-center justify-between border-b border-rose-100 bg-white px-4 py-2.5 dark:border-stone-800 dark:bg-stone-900">
+              <header className="flex items-center justify-between border-b border-gold-100 bg-white px-4 py-2.5 dark:border-stone-800 dark:bg-stone-900">
                 <span className="text-sm font-medium text-stone-500">
                   {session.user?.email}
                 </span>
@@ -32,7 +36,7 @@ export default async function RootLayout({
                     await signOut({ redirectTo: "/login" });
                   }}
                 >
-                  <button type="submit" className="text-sm text-rose-500 hover:underline">
+                  <button type="submit" className="text-sm text-gold-700 hover:underline dark:text-gold-400">
                     Wyloguj
                   </button>
                 </form>

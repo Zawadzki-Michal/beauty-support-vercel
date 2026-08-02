@@ -2,11 +2,11 @@ import { signIn } from "@/auth";
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-rose-50 p-6 dark:bg-stone-950">
-      <div className="w-full max-w-sm rounded-3xl bg-white p-8 text-center shadow-sm dark:bg-stone-900">
-        <p className="mb-1 text-3xl">💅</p>
-        <h1 className="mb-1 text-lg font-semibold text-stone-900 dark:text-stone-100">Beauty Support</h1>
-        <p className="mb-6 text-sm text-stone-500">Zaloguj się, żeby przejść do aplikacji.</p>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-stone-950 p-6">
+      <div className="w-full max-w-sm rounded-sm border border-gold-900/60 bg-stone-950 p-10 text-center shadow-2xl">
+        <p className="mb-3 font-display text-xs uppercase tracking-[0.35em] text-gold-500">Kosmetologia Estetyczna</p>
+        <h1 className="mb-2 font-display text-3xl italic text-white">Beauty Support</h1>
+        <p className="mb-8 text-sm text-stone-400">Zaloguj się, żeby przejść do aplikacji.</p>
         <form
           action={async () => {
             "use server";
@@ -15,7 +15,7 @@ export default function LoginPage() {
         >
           <button
             type="submit"
-            className="w-full rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-rose-600"
+            className="w-full rounded-sm bg-gold-500 px-4 py-3 text-xs font-semibold uppercase tracking-widest text-stone-950 transition hover:bg-gold-400"
           >
             Zaloguj przez Google
           </button>
