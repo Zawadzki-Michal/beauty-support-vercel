@@ -1,0 +1,189 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import CalendarView from "./CalendarView";
+import { appointmentsApi, treatmentTypesApi, type Appointment, type TreatmentType } from "@/lib/calendarApi";
+import { clientsApi, type Client } from "@/lib/clientsApi";
+import { smsApi } from "@/lib/smsApi";
+
+const push = vi.fn();
+const replace = vi.fn();
+let searchParams = new URLSearchParams();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace }),
+  useSearchParams: () => searchParams,
+}));
+
+vi.mock("@/lib/calendarApi", () => ({
+  appointmentsApi: {
+    list: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+  },
+  treatmentTypesApi: {
+    list: vi.fn(),
+  },
+}));
+
+vi.mock("@/lib/clientsApi", () => ({
+  clientsApi: {
+    list: vi.fn(),
+  },
+}));
+
+vi.mock("@/lib/smsApi", () => ({
+  smsApi: {
+    tomorrowCandidates: vi.fn(),
+    sendTomorrowReminders: vi.fn(),
+    sendForAppointment: vi.fn(),
+  },
+}));
+
+const clients: Client[] = [
+  {
+    id: 1,
+    name: "Anna Nowak",
+    phone: "500 000 000",
+    has_whatsapp: true,
+    facebook_handle: null,
+    preferred_channel: "sms",
+    notes: null,
+    created_at: "2026-01-01T00:00:00Z",
+  },
+];
+
+const treatments: TreatmentType[] = [{ id: 1, name: "Manicure", price_pln: 100, duration_minutes: 45, active: true }];
+
+function todayAt(hour: number, minute = 0): string {
+  const d = new Date();
+  d.setHours(hour, minute, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(hour)}:${pad(minute)}:00`;
+}
+
+const appointment: Appointment = {
+  id: 42,
+  client_id: 1,
+  client_name: "Anna Nowak",
+  treatment_type_id: 1,
+  treatment_name: "Manicure",
+  scheduled_at: todayAt(10),
+  status: "scheduled",
+  price_charged_pln: null,
+  note: null,
+  booking_sms_sent_at: null,
+  reminder_sent_at: null,
+};
+
+const onViewClient = vi.fn();
+
+function mockDefaults() {
+  vi.mocked(appointmentsApi.list).mockResolvedValue([appointment]);
+  vi.mocked(treatmentTypesApi.list).mockResolvedValue(treatments);
+  vi.mocked(clientsApi.list).mockResolvedValue(clients);
+}
+
+describe("CalendarView", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    searchParams = new URLSearchParams();
+    mockDefaults();
+  });
+
+  it("loads today's appointments in day view by default", async () => {
+    render(<CalendarView onViewClient={onViewClient} />);
+
+    expect(await screen.findByText(/Anna Nowak/)).toBeInTheDocument();
+    expect(appointmentsApi.list).toHaveBeenCalled();
+  });
+
+  it("shows an error banner when appointments fail to load", async () => {
+    vi.mocked(appointmentsApi.list).mockRejectedValue(new Error("Nie udało się wczytać wizyt"));
+    render(<CalendarView onViewClient={onViewClient} />);
+
+    expect(await screen.findByText("Nie udało się wczytać wizyt")).toBeInTheDocument();
+  });
+
+  it("switches between day, week and month views", async () => {
+    const user = userEvent.setup();
+    render(<CalendarView onViewClient={onViewClient} />);
+    await screen.findByText(/Anna Nowak/);
+
+    await user.click(screen.getByRole("button", { name: "Tydzień" }));
+    await waitFor(() => expect(appointmentsApi.list).toHaveBeenCalledTimes(2));
+
+    await user.click(screen.getByRole("button", { name: "Miesiąc" }));
+    await waitFor(() => expect(appointmentsApi.list).toHaveBeenCalledTimes(3));
+  });
+
+  it("opens the appointment modal when an appointment is clicked and shows its details", async () => {
+    const user = userEvent.setup();
+    render(<CalendarView onViewClient={onViewClient} />);
+    await screen.findByText(/Anna Nowak/);
+
+    await user.click(screen.getByText(/Anna Nowak/));
+
+    expect(await screen.findByRole("heading", { name: "Anna Nowak" })).toBeInTheDocument();
+    expect(screen.getByText("Zaplanowana")).toBeInTheDocument();
+  });
+
+  it("confirms a scheduled appointment from the modal", async () => {
+    vi.mocked(appointmentsApi.update).mockResolvedValue({ ...appointment, status: "confirmed" });
+    const user = userEvent.setup();
+    render(<CalendarView onViewClient={onViewClient} />);
+    await screen.findByText(/Anna Nowak/);
+    await user.click(screen.getByText(/Anna Nowak/));
+    await screen.findByRole("heading", { name: "Anna Nowak" });
+
+    await user.click(screen.getByRole("button", { name: "✓ Potwierdź" }));
+
+    await waitFor(() => expect(appointmentsApi.update).toHaveBeenCalledWith(42, { status: "confirmed" }));
+  });
+
+  it("navigates to the client profile from the modal", async () => {
+    const user = userEvent.setup();
+    render(<CalendarView onViewClient={onViewClient} />);
+    await screen.findByText(/Anna Nowak/);
+    await user.click(screen.getByText(/Anna Nowak/));
+    await screen.findByRole("heading", { name: "Anna Nowak" });
+
+    await user.click(screen.getByRole("button", { name: "👤 Zobacz profil klientki" }));
+
+    expect(onViewClient).toHaveBeenCalledWith(1);
+  });
+
+  it("deletes an appointment after confirmation", async () => {
+    vi.mocked(appointmentsApi.remove).mockResolvedValue({ ok: true });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const user = userEvent.setup();
+    render(<CalendarView onViewClient={onViewClient} />);
+    await screen.findByText(/Anna Nowak/);
+    await user.click(screen.getByText(/Anna Nowak/));
+    await screen.findByRole("heading", { name: "Anna Nowak" });
+
+    await user.click(screen.getByRole("button", { name: "🗑️ Usuń" }));
+
+    expect(window.confirm).toHaveBeenCalledWith("Usunąć wizytę: Anna Nowak — Manicure?");
+    await waitFor(() => expect(appointmentsApi.remove).toHaveBeenCalledWith(42));
+  });
+
+  it("opens the tomorrow-reminders popup and sends reminders", async () => {
+    vi.mocked(smsApi.tomorrowCandidates).mockResolvedValue([
+      { appointment_id: 42, client_id: 1, client_name: "Anna Nowak", treatment_name: "Manicure", scheduled_at: todayAt(10) },
+    ]);
+    vi.mocked(smsApi.sendTomorrowReminders).mockResolvedValue({ sent: 1, failed: 0, skipped_already_sent: 0, total: 1 });
+    const user = userEvent.setup();
+    render(<CalendarView onViewClient={onViewClient} />);
+    await screen.findByText(/Anna Nowak/);
+
+    await user.click(screen.getByRole("button", { name: "💬 Przypomnienia na jutro" }));
+    expect(await screen.findByText(/Odznacz, komu nie chcesz wysłać/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Wyślij \(1\)/ }));
+
+    await waitFor(() => expect(smsApi.sendTomorrowReminders).toHaveBeenCalledWith([42]));
+    expect(await screen.findByText(/Wysłano 1/)).toBeInTheDocument();
+  });
+});
