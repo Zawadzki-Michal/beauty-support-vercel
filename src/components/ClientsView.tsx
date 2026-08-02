@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { clientsApi, type Client, type ClientDetail, type ClientForm } from "@/lib/clientsApi";
 
 const CHANNELS = [
@@ -138,9 +139,18 @@ function PhoneLink({ phone }: { phone: string }) {
   );
 }
 
-function AppointmentRow({ appointment }: { appointment: ClientDetail["appointments"][number] }) {
+function AppointmentRow({
+  appointment,
+  onClick,
+}: {
+  appointment: ClientDetail["appointments"][number];
+  onClick: () => void;
+}) {
   return (
-    <div className="flex w-full items-center justify-between rounded-2xl bg-stone-50 px-4 py-3 text-left text-sm dark:bg-stone-800">
+    <button
+      onClick={onClick}
+      className="flex w-full items-center justify-between rounded-2xl bg-stone-50 px-4 py-3 text-left text-sm hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700"
+    >
       <div>
         <p className="font-medium text-stone-800 dark:text-stone-200">{appointment.treatment_name}</p>
         <p className="text-stone-500">
@@ -150,7 +160,7 @@ function AppointmentRow({ appointment }: { appointment: ClientDetail["appointmen
       <span className="rounded-full bg-white px-2.5 py-1 text-xs text-stone-500 dark:bg-stone-700">
         {appointment.status}
       </span>
-    </div>
+    </button>
   );
 }
 
@@ -159,11 +169,13 @@ function ClientDetailPanel({
   onChanged,
   onDeleted,
   onBack,
+  onViewAppointment,
 }: {
   clientId: number;
   onChanged: () => void;
   onDeleted: () => void;
   onBack: () => void;
+  onViewAppointment: (appointment: ClientDetail["appointments"][number]) => void;
 }) {
   const [client, setClient] = useState<ClientDetail | null>(null);
   const [editing, setEditing] = useState(false);
@@ -269,7 +281,7 @@ function ClientDetailPanel({
         ) : (
           <div className="space-y-2">
             {upcoming.map((a) => (
-              <AppointmentRow key={a.id} appointment={a} />
+              <AppointmentRow key={a.id} appointment={a} onClick={() => onViewAppointment(a)} />
             ))}
           </div>
         )}
@@ -282,7 +294,7 @@ function ClientDetailPanel({
         ) : (
           <div className="space-y-2">
             {history.map((a) => (
-              <AppointmentRow key={a.id} appointment={a} />
+              <AppointmentRow key={a.id} appointment={a} onClick={() => onViewAppointment(a)} />
             ))}
           </div>
         )}
@@ -307,6 +319,9 @@ function ClientDetailPanel({
 }
 
 export default function ClientsView() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -330,6 +345,18 @@ export default function ClientsView() {
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
+
+  // Deep-link from the calendar (AppointmentModal "Zobacz profil klientki"):
+  // /clients?focus=123 — select that client, then drop the param.
+  useEffect(() => {
+    const focus = searchParams.get("focus");
+    if (!focus) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedId(Number(focus));
+    setAdding(false);
+    router.replace("/clients");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   return (
     <div className="flex h-full min-h-0 flex-col sm:flex-row">
@@ -416,6 +443,11 @@ export default function ClientsView() {
               refresh();
             }}
             onBack={() => setSelectedId(null)}
+            onViewAppointment={(a) => {
+              const d = new Date(a.scheduled_at);
+              const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+              router.push(`/calendar?appointment=${a.id}&date=${iso}`);
+            }}
           />
         )}
         {!adding && selectedId == null && (

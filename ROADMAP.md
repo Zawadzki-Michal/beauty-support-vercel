@@ -1,11 +1,11 @@
 # Roadmap
 
-Stan po pierwszej sesji: szkielet Next.js na Vercel + Supabase, login-gate (Google OAuth, Auth.js), moduł **Klientki** (lista, szukaj, dodaj, edytuj, usuń, szczegóły z historią wizyt). Reszta funkcji z oryginalnego `beauty-support` czeka na kolejne sesje — w kolejności, w jakiej najbardziej się przydadzą:
+Stan: szkielet Next.js na Vercel + Supabase, login-gate (Google OAuth, Auth.js), moduł **Klientki** (lista, szukaj, dodaj, edytuj, usuń, szczegóły z historią wizyt) i moduł **Kalendarz + wizyty** (widok dzień/tydzień/miesiąc, CRUD wizyt, cennik zabiegów pod „Narzędzia”) gotowe. Reszta funkcji z oryginalnego `beauty-support` czeka na kolejne sesje — w kolejności, w jakiej najbardziej się przydadzą:
 
-## 1. Kalendarz + wizyty (CRUD)
-- Tabela `appointment` już istnieje (migracja `0001_init.sql`) — brakuje UI i endpointów CRUD.
-- Widok dzień/tydzień/miesiąc, jak w oryginale (`webapp/src/pages/CalendarPage.jsx` — punkt odniesienia, nie kod do wklejenia 1:1).
-- Google Calendar sync (dwukierunkowa, `primary` = zabiegi) — to sam mechanizm co `app/calendar_client.py` w oryginale, przeniesiony na `googleapis` (npm) po stronie Route Handlerów.
+## 1. Kalendarz + wizyty (CRUD) — ✅ zrobione (poza Google Calendar sync)
+- Widok dzień/tydzień/miesiąc (`src/components/CalendarView.tsx`), cennik zabiegów (`src/app/treatments`), CRUD wizyt ze zmianą statusu (potwierdzona/wykonana/nie stawiła się/odwołana), przejście klientka ↔ wizyta w obie strony.
+- Świadomie pominięte na razie: wysyłka SMS-ów z poziomu wizyty (przyciski „Wyślij SMS”/„Przypomnienia na jutro” z oryginału) — czeka na Fazę 3 (Phone Bridge), inaczej appka udawałaby, że coś wysyła, a nie ma jeszcze czym.
+- **Google Calendar sync** (dwukierunkowa, `primary` = zabiegi) — jedyna część tej fazy jeszcze nie zrobiona. Ten sam mechanizm co `app/calendar_client.py` w oryginale, do przeniesienia na `googleapis` (npm) po stronie Route Handlerów. Wymaga osobnego kroku OAuth (consent screen, `access_type=offline` po refresh token) — nietrywialne do zrobienia na ślepo bez dostępu do Google Cloud Console, więc zostawione jako świadomie odłożone, nie zapomniane.
 
 ## 2. Finanse (Dochody)
 - Tabela `business_transaction` (patrz `app/models.py` w oryginale — `Transaction`).

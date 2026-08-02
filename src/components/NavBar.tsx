@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 
 const TABS = [
   { id: "clients", href: "/clients", label: "Klientki", icon: "👤", ready: true },
-  { id: "calendar", href: "#", label: "Kalendarz", icon: "📅", ready: false },
+  { id: "calendar", href: "/calendar", label: "Kalendarz", icon: "📅", ready: true },
   { id: "income", href: "#", label: "Dochody", icon: "💰", ready: false },
   { id: "chat", href: "#", label: "Czat", icon: "💬", ready: false },
-  { id: "settings", href: "#", label: "Narzędzia", icon: "🛠️", ready: false },
+  { id: "settings", href: "/treatments", label: "Narzędzia", icon: "🛠️", ready: true },
 ];
 
 export default function NavBar() {
