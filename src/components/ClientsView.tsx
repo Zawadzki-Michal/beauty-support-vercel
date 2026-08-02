@@ -1,0 +1,427 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { clientsApi, type Client, type ClientDetail, type ClientForm } from "@/lib/clientsApi";
+
+const CHANNELS = [
+  { value: "sms", label: "SMS", icon: "💬" },
+  { value: "whatsapp", label: "WhatsApp", icon: "🟢" },
+  { value: "facebook", label: "Facebook", icon: "📘" },
+];
+
+const emptyForm: ClientForm = {
+  name: "",
+  phone: "",
+  has_whatsapp: false,
+  facebook_handle: "",
+  preferred_channel: "sms",
+  notes: "",
+};
+
+function ErrorBanner({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <div className="m-4 mb-0 rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
+      {message}
+    </div>
+  );
+}
+
+function ClientForm_({
+  initial,
+  onSave,
+  onCancel,
+}: {
+  initial?: Partial<ClientForm>;
+  onSave: (form: ClientForm) => void;
+  onCancel: () => void;
+}) {
+  const [form, setForm] = useState<ClientForm>({ ...emptyForm, ...initial });
+
+  function set<K extends keyof ClientForm>(field: K, value: ClientForm[K]) {
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <label className="mb-1 block text-xs font-medium text-stone-500">Imię i nazwisko</label>
+        <input
+          value={form.name}
+          onChange={(e) => set("name", e.target.value)}
+          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-stone-500">📞 Telefon</label>
+        <input
+          value={form.phone}
+          onChange={(e) => set("phone", e.target.value)}
+          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+        />
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={form.has_whatsapp}
+          onChange={(e) => set("has_whatsapp", e.target.checked)}
+          className="h-5 w-5 rounded accent-rose-500"
+        />
+        🟢 Ten numer ma WhatsApp
+      </label>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-stone-500">📘 Facebook (opcjonalnie)</label>
+        <input
+          value={form.facebook_handle}
+          onChange={(e) => set("facebook_handle", e.target.value)}
+          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-stone-500">Preferowany kontakt</label>
+        <div className="flex gap-2">
+          {CHANNELS.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => set("preferred_channel", c.value)}
+              className={`flex-1 rounded-2xl border px-3 py-2.5 text-sm ${
+                form.preferred_channel === c.value
+                  ? "border-rose-400 bg-rose-50 text-rose-600 dark:bg-rose-500/10"
+                  : "border-stone-200 text-stone-500 dark:border-stone-700"
+              }`}
+            >
+              {c.icon} {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-stone-500">Notatki</label>
+        <textarea
+          value={form.notes}
+          onChange={(e) => set("notes", e.target.value)}
+          rows={3}
+          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+        />
+      </div>
+      <div className="flex gap-2">
+        <button
+          onClick={() => onSave(form)}
+          disabled={!form.name.trim() || !form.phone.trim()}
+          className="flex-1 rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+        >
+          Zapisz
+        </button>
+        <button
+          onClick={onCancel}
+          className="rounded-2xl border border-stone-200 px-4 py-2.5 text-sm text-stone-600 dark:border-stone-700 dark:text-stone-300"
+        >
+          Anuluj
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PhoneLink({ phone }: { phone: string }) {
+  const dialable = phone.replace(/[^\d+]/g, "");
+  return (
+    <div className="flex gap-3 text-sm">
+      <a href={`tel:${dialable}`} className="text-stone-500 hover:text-rose-500 hover:underline">
+        📞 {phone}
+      </a>
+      <a href={`sms:${dialable}`} className="text-stone-500 hover:text-rose-500 hover:underline">
+        💬 SMS
+      </a>
+    </div>
+  );
+}
+
+function AppointmentRow({ appointment }: { appointment: ClientDetail["appointments"][number] }) {
+  return (
+    <div className="flex w-full items-center justify-between rounded-2xl bg-stone-50 px-4 py-3 text-left text-sm dark:bg-stone-800">
+      <div>
+        <p className="font-medium text-stone-800 dark:text-stone-200">{appointment.treatment_name}</p>
+        <p className="text-stone-500">
+          {new Date(appointment.scheduled_at).toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" })}
+        </p>
+      </div>
+      <span className="rounded-full bg-white px-2.5 py-1 text-xs text-stone-500 dark:bg-stone-700">
+        {appointment.status}
+      </span>
+    </div>
+  );
+}
+
+function ClientDetailPanel({
+  clientId,
+  onChanged,
+  onDeleted,
+  onBack,
+}: {
+  clientId: number;
+  onChanged: () => void;
+  onDeleted: () => void;
+  onBack: () => void;
+}) {
+  const [client, setClient] = useState<ClientDetail | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function load() {
+    clientsApi.get(clientId).then(setClient).catch((e) => setError(e.message));
+  }
+
+  useEffect(() => {
+    // Standard fetch-on-param-change pattern — reset local view state and
+    // reload when the selected client changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEditing(false);
+    setClient(null);
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientId]);
+
+  if (error) return <ErrorBanner message={error} />;
+  if (!client) return <p className="p-6 text-sm text-stone-400">Wczytywanie…</p>;
+
+  if (editing) {
+    return (
+      <div className="p-4 sm:p-6">
+        <button onClick={onBack} className="mb-3 text-sm text-rose-500 hover:underline sm:hidden">
+          ← Wszystkie klientki
+        </button>
+        <ClientForm_
+          initial={{
+            name: client.name,
+            phone: client.phone,
+            has_whatsapp: client.has_whatsapp,
+            facebook_handle: client.facebook_handle ?? "",
+            preferred_channel: client.preferred_channel,
+            notes: client.notes ?? "",
+          }}
+          onCancel={() => setEditing(false)}
+          onSave={async (form) => {
+            await clientsApi.update(clientId, form);
+            setEditing(false);
+            load();
+            onChanged();
+          }}
+        />
+      </div>
+    );
+  }
+
+  const channel = CHANNELS.find((c) => c.value === client.preferred_channel);
+  const now = new Date();
+  const upcoming = client.appointments
+    .filter((a) => new Date(a.scheduled_at) >= now)
+    .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime());
+  const history = client.appointments
+    .filter((a) => new Date(a.scheduled_at) < now)
+    .sort((a, b) => new Date(b.scheduled_at).getTime() - new Date(a.scheduled_at).getTime());
+
+  return (
+    <div className="space-y-5 p-4 sm:p-6">
+      <button onClick={onBack} className="text-sm text-rose-500 hover:underline sm:hidden">
+        ← Wszystkie klientki
+      </button>
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="text-xl font-semibold text-stone-900 dark:text-stone-100">{client.name}</h2>
+          <PhoneLink phone={client.phone} />
+        </div>
+        <button
+          onClick={() => setEditing(true)}
+          className="rounded-2xl border border-stone-200 px-3 py-2 text-sm text-stone-600 dark:border-stone-700 dark:text-stone-300"
+        >
+          ✏️ Edytuj
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-2 text-sm">
+        {client.has_whatsapp && (
+          <span className="rounded-full bg-green-50 px-3 py-1 text-green-700 dark:bg-green-500/10 dark:text-green-400">
+            🟢 WhatsApp
+          </span>
+        )}
+        {client.facebook_handle && (
+          <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">
+            📘 {client.facebook_handle}
+          </span>
+        )}
+        <span className="rounded-full bg-rose-50 px-3 py-1 text-rose-600 dark:bg-rose-500/10">
+          Preferuje: {channel?.icon} {channel?.label}
+        </span>
+      </div>
+
+      {client.notes && (
+        <p className="rounded-2xl bg-stone-50 p-3 text-sm text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+          {client.notes}
+        </p>
+      )}
+
+      <div>
+        <h3 className="mb-2 text-sm font-medium text-stone-500">Nadchodzące wizyty</h3>
+        {upcoming.length === 0 ? (
+          <p className="text-sm text-stone-400">Brak zaplanowanych wizyt.</p>
+        ) : (
+          <div className="space-y-2">
+            {upcoming.map((a) => (
+              <AppointmentRow key={a.id} appointment={a} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div>
+        <h3 className="mb-2 text-sm font-medium text-stone-500">Historia zabiegów</h3>
+        {history.length === 0 ? (
+          <p className="text-sm text-stone-400">Brak wcześniejszych wizyt.</p>
+        ) : (
+          <div className="space-y-2">
+            {history.map((a) => (
+              <AppointmentRow key={a.id} appointment={a} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <button
+        onClick={async () => {
+          if (!window.confirm(`Usunąć klientkę ${client.name}?`)) return;
+          try {
+            await clientsApi.remove(clientId);
+            onDeleted();
+          } catch (e) {
+            setError((e as Error).message);
+          }
+        }}
+        className="text-sm text-red-500 hover:underline"
+      >
+        Usuń klientkę
+      </button>
+    </div>
+  );
+}
+
+export default function ClientsView() {
+  const [clients, setClients] = useState<Client[]>([]);
+  const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  function refresh() {
+    setLoading(true);
+    clientsApi
+      .list(search || undefined)
+      .then(setClients)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }
+
+  useEffect(() => {
+    // Standard fetch-on-param-change pattern — reload the list when the
+    // search term changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
+
+  return (
+    <div className="flex h-full min-h-0 flex-col sm:flex-row">
+      <div
+        className={`${
+          selectedId != null || adding ? "hidden" : "flex"
+        } h-full shrink-0 flex-col border-rose-100 dark:border-stone-800 sm:flex sm:h-full sm:w-80 sm:border-b-0 sm:border-r`}
+      >
+        <div className="space-y-2 p-3">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="🔍 Szukaj klientki…"
+            className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+          />
+          <button
+            onClick={() => {
+              setAdding(true);
+              setSelectedId(null);
+            }}
+            className="w-full rounded-2xl bg-rose-500 px-3 py-2.5 text-sm font-medium text-white hover:bg-rose-600"
+          >
+            + Nowa klientka
+          </button>
+        </div>
+        <div className="flex-1 space-y-1 overflow-y-auto px-2 pb-2">
+          {loading && clients.length === 0 ? (
+            <p className="p-3 text-sm text-stone-400">Wczytywanie…</p>
+          ) : (
+            <>
+              {clients.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => {
+                    setSelectedId(c.id);
+                    setAdding(false);
+                  }}
+                  className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ${
+                    selectedId === c.id
+                      ? "bg-white shadow-sm dark:bg-stone-800"
+                      : "hover:bg-white/60 dark:hover:bg-stone-800/60"
+                  }`}
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-sm font-semibold text-rose-600 dark:bg-rose-500/20">
+                    {c.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-stone-800 dark:text-stone-200">{c.name}</p>
+                    <p className="truncate text-xs text-stone-500">{c.phone}</p>
+                  </span>
+                </button>
+              ))}
+              {clients.length === 0 && <p className="p-3 text-sm text-stone-400">Brak klientek.</p>}
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className={`${selectedId != null || adding ? "flex" : "hidden"} flex-1 flex-col overflow-y-auto sm:flex`}>
+        <ErrorBanner message={error} />
+        {adding && (
+          <div className="p-4 sm:p-6">
+            <button onClick={() => setAdding(false)} className="mb-3 text-sm text-rose-500 hover:underline sm:hidden">
+              ← Wszystkie klientki
+            </button>
+            <h2 className="mb-4 text-lg font-semibold text-stone-900 dark:text-stone-100">Nowa klientka</h2>
+            <ClientForm_
+              onCancel={() => setAdding(false)}
+              onSave={async (form) => {
+                const created = await clientsApi.create(form);
+                setAdding(false);
+                refresh();
+                setSelectedId(created.id);
+              }}
+            />
+          </div>
+        )}
+        {!adding && selectedId != null && (
+          <ClientDetailPanel
+            clientId={selectedId}
+            onChanged={refresh}
+            onDeleted={() => {
+              setSelectedId(null);
+              refresh();
+            }}
+            onBack={() => setSelectedId(null)}
+          />
+        )}
+        {!adding && selectedId == null && (
+          <p className="p-8 text-center text-sm text-stone-400">Wybierz klientkę z listy albo dodaj nową.</p>
+        )}
+      </div>
+    </div>
+  );
+}
