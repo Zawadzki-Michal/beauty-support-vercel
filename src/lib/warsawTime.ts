@@ -47,3 +47,48 @@ export function parseWarsawLocalIso(iso: string): Date {
   const [, y, mo, d, h, min, s] = match;
   return warsawLocalToUtc(Number(y), Number(mo), Number(d), Number(h ?? 0), Number(min ?? 0), Number(s ?? 0));
 }
+
+const WEEKDAYS_MON0 = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function warsawNow(): { year: number; month: number; day: number; weekdayMon0: number } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+  })
+    .formatToParts(new Date())
+    .reduce<Record<string, string>>((acc, p) => {
+      acc[p.type] = p.value;
+      return acc;
+    }, {});
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    weekdayMon0: WEEKDAYS_MON0.indexOf(parts.weekday),
+  };
+}
+
+/** Start-of-period boundary (as a UTC instant) for "today"/"week"/"month",
+ * evaluated against the current Europe/Warsaw calendar date — mirrors the
+ * original app's `_period_bounds()` helper. Week starts Monday. */
+export function warsawPeriodStart(period: "today" | "week" | "month"): { startUtc: Date; label: string } {
+  const { year, month, day, weekdayMon0 } = warsawNow();
+
+  if (period === "today") {
+    return { startUtc: warsawLocalToUtc(year, month, day), label: "dziś" };
+  }
+  if (period === "week") {
+    // Calendar-only arithmetic (not a real UTC instant) to walk back to
+    // Monday without touching Warsaw's DST offset.
+    const cal = new Date(Date.UTC(year, month - 1, day));
+    cal.setUTCDate(cal.getUTCDate() - weekdayMon0);
+    return {
+      startUtc: warsawLocalToUtc(cal.getUTCFullYear(), cal.getUTCMonth() + 1, cal.getUTCDate()),
+      label: "w tym tygodniu",
+    };
+  }
+  return { startUtc: warsawLocalToUtc(year, month, 1), label: "w tym miesiącu" };
+}

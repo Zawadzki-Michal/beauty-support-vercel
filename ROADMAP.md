@@ -1,15 +1,14 @@
 # Roadmap
 
-Stan: szkielet Next.js na Vercel + Supabase, login-gate (Google OAuth, Auth.js), moduł **Klientki** (lista, szukaj, dodaj, edytuj, usuń, szczegóły z historią wizyt) i moduł **Kalendarz + wizyty** (widok dzień/tydzień/miesiąc, CRUD wizyt, cennik zabiegów pod „Narzędzia”) gotowe. Reszta funkcji z oryginalnego `beauty-support` czeka na kolejne sesje — w kolejności, w jakiej najbardziej się przydadzą:
+Stan: szkielet Next.js na Vercel + Supabase, login-gate (Google OAuth, Auth.js), moduł **Klientki**, moduł **Kalendarz + wizyty** i moduł **Finanse (Dochody)** gotowe. Reszta funkcji z oryginalnego `beauty-support` czeka na kolejne sesje — w kolejności, w jakiej najbardziej się przydadzą:
 
 ## 1. Kalendarz + wizyty (CRUD) — ✅ zrobione (poza Google Calendar sync)
 - Widok dzień/tydzień/miesiąc (`src/components/CalendarView.tsx`), cennik zabiegów (`src/app/treatments`), CRUD wizyt ze zmianą statusu (potwierdzona/wykonana/nie stawiła się/odwołana), przejście klientka ↔ wizyta w obie strony.
 - Świadomie pominięte na razie: wysyłka SMS-ów z poziomu wizyty (przyciski „Wyślij SMS”/„Przypomnienia na jutro” z oryginału) — czeka na Fazę 3 (Phone Bridge), inaczej appka udawałaby, że coś wysyła, a nie ma jeszcze czym.
 - **Google Calendar sync** (dwukierunkowa, `primary` = zabiegi) — jedyna część tej fazy jeszcze nie zrobiona. Ten sam mechanizm co `app/calendar_client.py` w oryginale, do przeniesienia na `googleapis` (npm) po stronie Route Handlerów. Wymaga osobnego kroku OAuth (consent screen, `access_type=offline` po refresh token) — nietrywialne do zrobienia na ślepo bez dostępu do Google Cloud Console, więc zostawione jako świadomie odłożone, nie zapomniane.
 
-## 2. Finanse (Dochody)
-- Tabela `business_transaction` (patrz `app/models.py` w oryginale — `Transaction`).
-- Raport okresowy (dziś/tydzień/miesiąc) + CRUD wpisów ręcznych.
+## 2. Finanse (Dochody) — ✅ zrobione
+- Tabela `business_transaction` (migracja `0002_business_transaction.sql`), raport okresowy (dziś/tydzień/miesiąc: przychód, koszty, bilans, nadchodzące wizyty), lista przychodów (wizyty wykonane + wpisy ręczne) i kosztów, dodawanie/usuwanie wpisów ręcznych (`src/app/income`, `src/components/FinanceView.tsx`).
 
 ## 3. Phone Bridge (SMS)
 - Self-hosted SMS Gateway for Android zostaje na komputerze w domu (albo na osobnym małym hostingu) — Vercel nie hostuje tego serwisu, tylko woła jego REST API i przyjmuje webhooki na odebrane SMS-y.
