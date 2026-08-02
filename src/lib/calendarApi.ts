@@ -61,6 +61,38 @@ export const treatmentTypesApi = {
   },
 };
 
+export type UpcomingGoogleEvent = { googleEventId: string; summary: string; description: string | null; startAt: string };
+export type CalendarHistoryEntry = { id: number; summary: string; description: string | null; start_at: string };
+
+export const calendarImportApi = {
+  upcoming(daysAhead = 30) {
+    return fetch(`/api/calendar/upcoming?days_ahead=${daysAhead}`).then((r) =>
+      json<{ ok: boolean; detail?: string; events: UpcomingGoogleEvent[] }>(r)
+    );
+  },
+  importUpcoming(daysAhead = 30) {
+    return fetch("/api/calendar/import-upcoming", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ days_ahead: daysAhead }),
+    }).then((r) =>
+      json<{ ok: boolean; detail?: string; imported: number; matched_client: number; placeholder_client: number; total_fetched: number }>(
+        r
+      )
+    );
+  },
+  importHistory(monthsBack = 6) {
+    return fetch("/api/calendar/import-history", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ months_back: monthsBack }),
+    }).then((r) => json<{ ok: boolean; detail?: string; imported: number; total_fetched: number }>(r));
+  },
+  searchHistory(q: string) {
+    return fetch(`/api/calendar/history/search?q=${encodeURIComponent(q)}`).then((r) => json<CalendarHistoryEntry[]>(r));
+  },
+};
+
 export const appointmentsApi = {
   list(startIsoDate: string, endIsoDate: string) {
     return fetch(`/api/appointments?start=${startIsoDate}&end=${endIsoDate}`).then((r) =>

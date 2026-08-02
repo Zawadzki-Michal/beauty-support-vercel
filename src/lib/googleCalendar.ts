@@ -97,6 +97,52 @@ export async function deleteEvent(eventId: string | null): Promise<void> {
   if (!res.ok && res.status !== 404) throw new Error(`Google Calendar delete failed: ${res.status} ${await res.text()}`);
 }
 
+export type GoogleCalendarEvent = { googleEventId: string; summary: string; description: string | null; startAt: string };
+
+/** Fetches primary-calendar events between timeMin/timeMax (paginated) - a
+ * live view straight from Google, so events booked directly in Google
+ * Calendar (not through this app) show up too. Used by both the historical
+ * import (calendar_event_cache) and the upcoming-events import (real
+ * Appointment rows). */
+export async function listEvents(timeMinIso: string, timeMaxIso: string): Promise<GoogleCalendarEvent[]> {
+  if (!configured()) return [];
+
+  const token = await getAccessToken();
+  const events: GoogleCalendarEvent[] = [];
+  let pageToken: string | undefined;
+
+  do {
+    const params = new URLSearchParams({
+      timeMin: timeMinIso,
+      timeMax: timeMaxIso,
+      singleEvents: "true",
+      orderBy: "startTime",
+      maxResults: "250",
+    });
+    if (pageToken) params.set("pageToken", pageToken);
+
+    const res = await fetch(`${CALENDAR_API_BASE}/calendars/primary/events?${params}`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(`Google Calendar list failed: ${res.status} ${await res.text()}`);
+    const data = await res.json();
+
+    for (const ev of data.items ?? []) {
+      const start = ev.start?.dateTime ?? ev.start?.date;
+      if (!start) continue;
+      events.push({
+        googleEventId: ev.id,
+        summary: ev.summary || "(bez tytułu)",
+        description: ev.description ?? null,
+        startAt: start,
+      });
+    }
+    pageToken = data.nextPageToken;
+  } while (pageToken);
+
+  return events;
+}
+
 /** Creates, updates, or deletes the linked Google Calendar event to match an
  * appointment's current state — mirrors _sync_calendar_event in the original
  * app. Returns the calendar_event_id that should be persisted on the

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { treatmentTypesApi, type TreatmentType } from "@/lib/calendarApi";
+import { treatmentTypesApi, calendarImportApi, type TreatmentType, type CalendarHistoryEntry } from "@/lib/calendarApi";
 import { documentsApi, type DocumentTemplate } from "@/lib/documentsApi";
 
 const emptyForm = { name: "", price_pln: "", duration_minutes: "" };
@@ -60,6 +60,116 @@ function UploadTemplateForm({ onSaved }: { onSaved: () => void }) {
       >
         {saving ? "Zapisywanie…" : "+ Dodaj dokument"}
       </button>
+    </div>
+  );
+}
+
+function CalendarImportSection() {
+  const [importingUpcoming, setImportingUpcoming] = useState(false);
+  const [importingHistory, setImportingHistory] = useState(false);
+  const [upcomingResult, setUpcomingResult] = useState<string | null>(null);
+  const [historyResult, setHistoryResult] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<CalendarHistoryEntry[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  async function importUpcoming() {
+    setImportingUpcoming(true);
+    setError(null);
+    setUpcomingResult(null);
+    try {
+      const res = await calendarImportApi.importUpcoming(30);
+      if (!res.ok) setError(res.detail || "Nie udało się zaimportować wydarzeń.");
+      else
+        setUpcomingResult(
+          `Zaimportowano ${res.imported} z ${res.total_fetched} (dopasowano klientkę: ${res.matched_client}, placeholder: ${res.placeholder_client})`
+        );
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setImportingUpcoming(false);
+  }
+
+  async function importHistory() {
+    setImportingHistory(true);
+    setError(null);
+    setHistoryResult(null);
+    try {
+      const res = await calendarImportApi.importHistory(6);
+      if (!res.ok) setError(res.detail || "Nie udało się zaimportować historii.");
+      else setHistoryResult(`Zaimportowano ${res.imported} z ${res.total_fetched} (ostatnie 6 miesięcy)`);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setImportingHistory(false);
+  }
+
+  async function search(q: string) {
+    setQuery(q);
+    if (!q.trim()) {
+      setSearchResults([]);
+      return;
+    }
+    setSearching(true);
+    try {
+      setSearchResults(await calendarImportApi.searchHistory(q));
+    } catch {
+      // best-effort search - leave previous results on failure
+    }
+    setSearching(false);
+  }
+
+  return (
+    <div className="space-y-3 rounded-3xl border border-rose-200 bg-white p-4 shadow-sm dark:border-stone-700 dark:bg-stone-900">
+      <h3 className="text-sm font-medium text-stone-500">📅 Import z Google Calendar</h3>
+      <p className="text-xs text-stone-400">
+        Wydarzenia wpisane bezpośrednio w kalendarzu (nie przez tę appkę) można zaimportować jako wizyty albo tylko
+        jako przeszukiwalną historię.
+      </p>
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={importUpcoming}
+          disabled={importingUpcoming}
+          className="rounded-2xl bg-rose-500 px-3 py-2 text-sm font-medium text-white disabled:opacity-40"
+        >
+          {importingUpcoming ? "Importowanie…" : "Importuj nadchodzące (30 dni) jako wizyty"}
+        </button>
+        <button
+          onClick={importHistory}
+          disabled={importingHistory}
+          className="rounded-2xl border border-stone-200 px-3 py-2 text-sm text-stone-600 disabled:opacity-40 dark:border-stone-700 dark:text-stone-300"
+        >
+          {importingHistory ? "Importowanie…" : "Zaimportuj historię (6 mies.) do wyszukiwarki"}
+        </button>
+      </div>
+
+      {upcomingResult && <p className="text-xs text-green-600 dark:text-green-400">{upcomingResult}</p>}
+      {historyResult && <p className="text-xs text-green-600 dark:text-green-400">{historyResult}</p>}
+      {error && <p className="text-xs text-red-500">{error}</p>}
+
+      <div>
+        <input
+          value={query}
+          onChange={(e) => search(e.target.value)}
+          placeholder="🔍 Szukaj w zaimportowanej historii kalendarza…"
+          className="w-full rounded-2xl border border-rose-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+        />
+        {searching && <p className="mt-1 text-xs text-stone-400">Szukanie…</p>}
+        {searchResults.length > 0 && (
+          <div className="mt-2 space-y-1">
+            {searchResults.map((r) => (
+              <div key={r.id} className="rounded-2xl bg-stone-50 px-3 py-2 text-sm dark:bg-stone-800">
+                <p className="font-medium text-stone-800 dark:text-stone-200">{r.summary}</p>
+                <p className="text-xs text-stone-500">
+                  {new Date(r.start_at).toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" })}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -332,6 +442,7 @@ export default function TreatmentsView() {
         </button>
       )}
 
+      <CalendarImportSection />
       <DocumentTemplatesSection />
     </div>
   );
