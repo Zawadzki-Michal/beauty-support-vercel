@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clientsApi, type Client, type ClientDetail, type ClientForm } from "@/lib/clientsApi";
 import { documentsApi, type ClientDocument, type DocumentTemplate } from "@/lib/documentsApi";
+import { smsApi, type SmsLogEntry } from "@/lib/smsApi";
 import SignaturePad, { type SignaturePadHandle } from "@/components/SignaturePad";
 
 const CHANNELS = [
@@ -273,6 +274,95 @@ function SignDocumentPanel({
   );
 }
 
+function SmsThreadBubble({ entry }: { entry: SmsLogEntry }) {
+  const outbound = entry.direction === "outbound";
+  const failed = entry.status === "failed";
+  return (
+    <div className={`flex ${outbound ? "justify-end" : "justify-start"}`}>
+      <div
+        className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
+          failed
+            ? "bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400"
+            : outbound
+              ? "bg-rose-500 text-white"
+              : "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200"
+        }`}
+      >
+        <p className="whitespace-pre-wrap">{entry.body}</p>
+        <p className={`mt-1 text-[10px] ${outbound && !failed ? "text-rose-100" : "opacity-60"}`}>
+          {new Date(entry.created_at).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" })}
+          {entry.kind && ` · ${entry.kind === "booking" ? "potwierdzenie rezerwacji" : "przypomnienie"}`}
+          {failed && ` · błąd: ${entry.error}`}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function SmsThread({ clientId }: { clientId: number }) {
+  const [log, setLog] = useState<SmsLogEntry[]>([]);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function load() {
+    smsApi.clientLog(clientId).then(setLog).catch(() => {});
+  }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientId]);
+
+  async function send() {
+    if (!text.trim()) return;
+    setSending(true);
+    setError(null);
+    try {
+      const result = await smsApi.sendToClient(clientId, text.trim());
+      if (!result.ok) setError(result.detail || "Nie udało się wysłać SMS-a.");
+      setText("");
+      load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setSending(false);
+  }
+
+  return (
+    <div>
+      <h3 className="mb-2 text-sm font-medium text-stone-500">💬 SMS</h3>
+      <div className="max-h-72 space-y-2 overflow-y-auto rounded-2xl bg-stone-50 p-3 dark:bg-stone-900">
+        {log.length === 0 ? (
+          <p className="text-sm text-stone-400">Brak wiadomości SMS.</p>
+        ) : (
+          [...log].reverse().map((entry) => <SmsThreadBubble key={entry.id} entry={entry} />)
+        )}
+      </div>
+      {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
+      <div className="mt-2 flex gap-2">
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") send();
+          }}
+          placeholder="Napisz wiadomość…"
+          className="flex-1 rounded-2xl border border-rose-200 px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-rose-300 dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+        />
+        <button
+          onClick={send}
+          disabled={sending || !text.trim()}
+          className="rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+        >
+          Wyślij
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ClientDetailPanel({
   clientId,
   onChanged,
@@ -461,6 +551,8 @@ function ClientDetailPanel({
           </div>
         )}
       </div>
+
+      <SmsThread clientId={clientId} />
 
       <button
         onClick={async () => {

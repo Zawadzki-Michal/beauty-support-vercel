@@ -71,6 +71,44 @@ function warsawNow(): { year: number; month: number; day: number; weekdayMon0: n
   };
 }
 
+/** Y/M/D/H/min of a UTC instant as seen in Europe/Warsaw local time — used
+ * for rendering user-facing dates/times (e.g. SMS template placeholders). */
+export function utcToWarsawParts(instant: Date): { year: number; month: number; day: number; hour: number; minute: number } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: TZ,
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+    .formatToParts(instant)
+    .reduce<Record<string, string>>((acc, p) => {
+      acc[p.type] = p.value;
+      return acc;
+    }, {});
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    hour: Number(parts.hour === "24" ? "0" : parts.hour),
+    minute: Number(parts.minute),
+  };
+}
+
+/** [startUtc, endUtc) bounds for "tomorrow", evaluated against the current
+ * Europe/Warsaw calendar date — mirrors the original app's
+ * `_tomorrow_reminder_rows` helper. */
+export function warsawTomorrowBounds(): { startUtc: Date; endUtc: Date } {
+  const { year, month, day } = warsawNow();
+  const tomorrowCal = new Date(Date.UTC(year, month - 1, day + 1));
+  const startUtc = warsawLocalToUtc(tomorrowCal.getUTCFullYear(), tomorrowCal.getUTCMonth() + 1, tomorrowCal.getUTCDate());
+  const dayAfterCal = new Date(Date.UTC(year, month - 1, day + 2));
+  const endUtc = warsawLocalToUtc(dayAfterCal.getUTCFullYear(), dayAfterCal.getUTCMonth() + 1, dayAfterCal.getUTCDate());
+  return { startUtc, endUtc };
+}
+
 /** Start-of-period boundary (as a UTC instant) for "today"/"week"/"month",
  * evaluated against the current Europe/Warsaw calendar date — mirrors the
  * original app's `_period_bounds()` helper. Week starts Monday. */

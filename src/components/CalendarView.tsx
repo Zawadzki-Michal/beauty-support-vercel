@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { appointmentsApi, treatmentTypesApi, type Appointment, type TreatmentType } from "@/lib/calendarApi";
 import { clientsApi, type Client } from "@/lib/clientsApi";
+import { smsApi, type ReminderCandidate } from "@/lib/smsApi";
 
 const DAY_START_HOUR = 7;
 const DAY_END_HOUR = 21;
@@ -313,6 +314,108 @@ function NewAppointmentPopup({
   );
 }
 
+function TomorrowRemindersPopup({ onClose }: { onClose: () => void }) {
+  const [candidates, setCandidates] = useState<ReminderCandidate[] | null>(null);
+  const [excluded, setExcluded] = useState<Set<number>>(new Set());
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<{ sent: number; failed: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    smsApi
+      .tomorrowCandidates()
+      .then(setCandidates)
+      .catch((e) => setError(e.message));
+  }, []);
+
+  async function send() {
+    if (!candidates) return;
+    setSending(true);
+    setError(null);
+    try {
+      const ids = candidates.filter((c) => !excluded.has(c.appointment_id)).map((c) => c.appointment_id);
+      const res = await smsApi.sendTomorrowReminders(ids);
+      setResult({ sent: res.sent, failed: res.failed });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setSending(false);
+  }
+
+  return (
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
+      <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">📅 Przypomnienia na jutro</h2>
+          <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
+            ✕
+          </button>
+        </div>
+
+        {result ? (
+          <p className="text-sm text-stone-600 dark:text-stone-300">
+            Wysłano {result.sent} {result.failed > 0 && `(nie udało się: ${result.failed})`}.
+          </p>
+        ) : !candidates ? (
+          <p className="text-sm text-stone-400">Wczytywanie…</p>
+        ) : candidates.length === 0 ? (
+          <p className="text-sm text-stone-400">Brak wizyt na jutro bez wysłanego przypomnienia.</p>
+        ) : (
+          <>
+            <p className="mb-2 text-xs text-stone-500">Odznacz, komu nie chcesz wysłać przypomnienia:</p>
+            <div className="mb-4 max-h-64 space-y-1 overflow-y-auto">
+              {candidates.map((c) => (
+                <label
+                  key={c.appointment_id}
+                  className="flex items-center gap-2 rounded-2xl bg-stone-50 px-3 py-2 text-sm dark:bg-stone-800"
+                >
+                  <input
+                    type="checkbox"
+                    checked={!excluded.has(c.appointment_id)}
+                    onChange={(e) =>
+                      setExcluded((prev) => {
+                        const next = new Set(prev);
+                        if (e.target.checked) next.delete(c.appointment_id);
+                        else next.add(c.appointment_id);
+                        return next;
+                      })
+                    }
+                    className="h-4 w-4 rounded accent-rose-500"
+                  />
+                  <span className="flex-1">
+                    {new Date(c.scheduled_at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}{" "}
+                    {c.client_name} — {c.treatment_name}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </>
+        )}
+
+        {error && <p className="mb-3 text-sm text-red-500">{error}</p>}
+
+        <div className="flex gap-2">
+          {!result && candidates && candidates.length > 0 && (
+            <button
+              onClick={send}
+              disabled={sending || excluded.size === candidates.length}
+              className="flex-1 rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40"
+            >
+              {sending ? "Wysyłanie…" : `Wyślij (${candidates.length - excluded.size})`}
+            </button>
+          )}
+          <button
+            onClick={onClose}
+            className="rounded-2xl border border-stone-200 bg-white px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+          >
+            {result ? "Zamknij" : "Anuluj"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function AppointmentModal({
   appointment,
   clients,
@@ -341,7 +444,28 @@ function AppointmentModal({
   const [treatmentId, setTreatmentId] = useState<number | "">(appointment.treatment_type_id);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sendingSms, setSendingSms] = useState<"booking" | "confirmation" | null>(null);
+  const [smsSentAt, setSmsSentAt] = useState({
+    booking: appointment.booking_sms_sent_at,
+    confirmation: appointment.reminder_sent_at,
+  });
   const status = STATUS_LABEL[appointment.status] || STATUS_LABEL.scheduled;
+
+  async function sendSms(kind: "booking" | "confirmation") {
+    setSendingSms(kind);
+    setError(null);
+    try {
+      const result = await smsApi.sendForAppointment(appointment.id, kind);
+      if (!result.ok) {
+        setError(result.detail || "Nie udało się wysłać SMS-a.");
+      } else {
+        setSmsSentAt((s) => ({ ...s, [kind]: new Date().toISOString() }));
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setSendingSms(null);
+  }
 
   const treatmentOptions = treatments.some((t) => t.id === appointment.treatment_type_id)
     ? treatments
@@ -440,6 +564,32 @@ function AppointmentModal({
             >
               ↩️ Cofnij do zaplanowanej
             </button>
+          )}
+        </div>
+
+        <div className="mb-4 flex flex-wrap gap-2 border-t border-stone-100 pt-3 dark:border-stone-700">
+          <button
+            onClick={() => sendSms("booking")}
+            disabled={sendingSms !== null}
+            className="shrink-0 whitespace-nowrap rounded-full bg-stone-100 px-3 py-1.5 text-xs text-stone-600 disabled:opacity-40 dark:bg-stone-700 dark:text-stone-300"
+          >
+            💬 {smsSentAt.booking ? "Wyślij ponownie SMS rezerwacji" : "Wyślij SMS rezerwacji"}
+          </button>
+          <button
+            onClick={() => sendSms("confirmation")}
+            disabled={sendingSms !== null}
+            className="shrink-0 whitespace-nowrap rounded-full bg-stone-100 px-3 py-1.5 text-xs text-stone-600 disabled:opacity-40 dark:bg-stone-700 dark:text-stone-300"
+          >
+            💬 {smsSentAt.confirmation ? "Wyślij ponownie przypomnienie" : "Wyślij przypomnienie"}
+          </button>
+          {(smsSentAt.booking || smsSentAt.confirmation) && (
+            <p className="w-full text-[11px] text-stone-400">
+              {smsSentAt.booking &&
+                `Rezerwacja wysłana: ${new Date(smsSentAt.booking).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" })}`}
+              {smsSentAt.booking && smsSentAt.confirmation && " · "}
+              {smsSentAt.confirmation &&
+                `Przypomnienie wysłane: ${new Date(smsSentAt.confirmation).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" })}`}
+            </p>
           )}
         </div>
 
@@ -597,6 +747,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
   const [treatments, setTreatments] = useState<TreatmentType[]>([]);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [slotPopup, setSlotPopup] = useState<{ date: string; time: string } | null>(null);
+  const [remindersOpen, setRemindersOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -756,12 +907,18 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
           </div>
         )}
 
-        <div className="mb-4">
+        <div className="mb-4 flex flex-wrap gap-2">
           <button
             onClick={() => setSlotPopup({ date: toISODate(new Date()), time: "10:00" })}
             className="shrink-0 whitespace-nowrap rounded-2xl bg-rose-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-rose-600"
           >
             + Nowa wizyta
+          </button>
+          <button
+            onClick={() => setRemindersOpen(true)}
+            className="shrink-0 whitespace-nowrap rounded-2xl border border-stone-200 bg-white px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+          >
+            💬 Przypomnienia na jutro
           </button>
         </div>
 
@@ -928,6 +1085,15 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
             refresh();
           }}
           onGoToTreatments={() => router.push("/treatments")}
+        />
+      )}
+
+      {remindersOpen && (
+        <TomorrowRemindersPopup
+          onClose={() => {
+            setRemindersOpen(false);
+            refresh();
+          }}
         />
       )}
     </div>

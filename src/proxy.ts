@@ -6,7 +6,14 @@ import { auth } from "@/auth";
 export default auth((req) => {
   const { pathname } = req.nextUrl;
   const isLoggedIn = !!req.auth;
-  const isPublic = pathname.startsWith("/login") || pathname.startsWith("/api/auth");
+  const isPublic =
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/api/auth") ||
+    // Called by the self-hosted SMS gateway (HMAC-verified in the route
+    // itself) and by Vercel Cron (bearer-token-verified in the route
+    // itself) - neither has a browser session to authenticate with.
+    pathname === "/api/sms/webhook" ||
+    pathname.startsWith("/api/cron/");
 
   if (isLoggedIn || isPublic) return;
 
