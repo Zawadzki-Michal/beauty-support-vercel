@@ -9,7 +9,7 @@ import { NextRequest } from "next/server";
 import { getSupabase } from "@/lib/supabase";
 import { listEvents } from "@/lib/googleCalendar";
 
-const PLACEHOLDER_CLIENT_NAME = "❌ Nieznana (import Google)";
+const PLACEHOLDER_CLIENT_NAME = "❓ Nieznana (import Google)";
 const PLACEHOLDER_TREATMENT_NAME = "Import z Google (do uzupełnienia)";
 
 async function getOrCreatePlaceholderClient(supabase: ReturnType<typeof getSupabase>): Promise<number> {
