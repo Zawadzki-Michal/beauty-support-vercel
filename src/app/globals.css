@@ -1,8 +1,18 @@
 @import "tailwindcss";
 
+/* Class-based dark mode (controlled by next-themes toggling .dark on
+   <html>) instead of Tailwind's default prefers-color-scheme media query -
+   lets the user override their system setting. */
+@custom-variant dark (&:is(.dark, .dark *));
+
 :root {
   --background: #ffffff;
   --foreground: #1c1917;
+}
+
+.dark {
+  --background: #0c0a09;
+  --foreground: #e7e5e4;
 }
 
 @theme inline {
@@ -24,13 +34,6 @@
 
   --font-sans: var(--font-montserrat), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   --font-display: var(--font-playfair), Georgia, serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0c0a09;
-    --foreground: #e7e5e4;
-  }
 }
 
 body {
