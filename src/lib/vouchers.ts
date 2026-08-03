@@ -11,6 +11,15 @@ export type ClientVoucher = {
 
 export type VoucherWithClient = ClientVoucher & { client_name: string };
 
+export type VoucherRedemption = {
+  id: number;
+  voucher_id: number;
+  appointment_id: number | null;
+  amount_pln: number;
+  note: string | null;
+  redeemed_at: string;
+};
+
 function toNumber(row: Record<string, unknown>, field: string): number {
   return Number(row[field]);
 }
@@ -86,6 +95,16 @@ export async function redeemVoucher(
     .single();
   if (updateError) throw Object.assign(new Error(updateError.message), { status: 500 });
   return voucherDict(updated);
+}
+
+export async function listVoucherRedemptions(voucherId: number) {
+  const { data, error } = await getSupabase()
+    .from("voucher_redemption")
+    .select("*")
+    .eq("voucher_id", voucherId)
+    .order("redeemed_at", { ascending: false });
+  if (error) return { error };
+  return { data: (data ?? []) as VoucherRedemption[] };
 }
 
 export async function listAllVouchers(activeOnly: boolean): Promise<{ data?: VoucherWithClient[]; error?: { message: string } }> {

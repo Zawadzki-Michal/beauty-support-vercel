@@ -15,6 +15,7 @@ export type Appointment = {
   scheduled_at: string;
   status: "scheduled" | "confirmed" | "cancelled" | "completed" | "no_show";
   price_charged_pln: number | null;
+  paid_via_voucher_id: number | null;
   note: string | null;
   booking_sms_sent_at: string | null;
   reminder_sent_at: string | null;
@@ -106,7 +107,7 @@ export const appointmentsApi = {
       body: JSON.stringify(input),
     }).then((r) => json<Appointment>(r));
   },
-  update(id: number, patch: Partial<AppointmentInput & { status: Appointment["status"] }>) {
+  update(id: number, patch: Partial<AppointmentInput & { status: Appointment["status"]; paid_via_voucher_id: number | null }>) {
     return fetch(`/api/appointments/${id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },

@@ -15,6 +15,7 @@ export type ClientAppointment = {
   scheduled_at: string;
   status: string;
   price_charged_pln: number | null;
+  paid_via_voucher_id: number | null;
 };
 
 export type ClientDetail = Client & { appointments: ClientAppointment[] };

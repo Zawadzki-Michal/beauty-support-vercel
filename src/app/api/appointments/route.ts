@@ -10,6 +10,7 @@ type Row = {
   scheduled_at: string;
   status: string;
   price_charged_pln: number | null;
+  paid_via_voucher_id: number | null;
   note: string | null;
   booking_sms_sent_at: string | null;
   reminder_sent_at: string | null;
@@ -28,6 +29,7 @@ function toAppointmentDto(row: Row) {
     scheduled_at: row.scheduled_at,
     status: row.status,
     price_charged_pln: row.price_charged_pln,
+    paid_via_voucher_id: row.paid_via_voucher_id,
     note: row.note,
     booking_sms_sent_at: row.booking_sms_sent_at,
     reminder_sent_at: row.reminder_sent_at,

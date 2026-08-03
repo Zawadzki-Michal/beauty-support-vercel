@@ -9,6 +9,15 @@ export type ClientVoucher = {
 
 export type VoucherWithClient = ClientVoucher & { client_name: string };
 
+export type VoucherRedemption = {
+  id: number;
+  voucher_id: number;
+  appointment_id: number | null;
+  amount_pln: number;
+  note: string | null;
+  redeemed_at: string;
+};
+
 async function json<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`);
@@ -31,15 +40,18 @@ export const vouchersApi = {
       json<{ ok: boolean }>(r)
     );
   },
-  redeem(clientId: number, voucherId: number, amountPln: number, note?: string) {
+  redeem(clientId: number, voucherId: number, amountPln: number, note?: string, appointmentId?: number) {
     return fetch(`/api/clients/${clientId}/vouchers/${voucherId}/redeem`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ amount_pln: amountPln, note: note || undefined }),
+      body: JSON.stringify({ amount_pln: amountPln, note: note || undefined, appointment_id: appointmentId }),
     }).then((r) => json<ClientVoucher>(r));
   },
   listAll(activeOnly?: boolean) {
     const qs = activeOnly ? "?active=true" : "";
     return fetch(`/api/vouchers${qs}`).then((r) => json<VoucherWithClient[]>(r));
+  },
+  listRedemptions(voucherId: number) {
+    return fetch(`/api/vouchers/${voucherId}/redemptions`).then((r) => json<VoucherRedemption[]>(r));
   },
 };

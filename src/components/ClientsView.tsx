@@ -7,6 +7,7 @@ import { documentsApi, type ClientDocument, type DocumentTemplate } from "@/lib/
 import { smsApi, type SmsLogEntry } from "@/lib/smsApi";
 import { vouchersApi, type ClientVoucher } from "@/lib/vouchersApi";
 import { clientPhotosApi, type ClientPhoto, type PhotoKind } from "@/lib/clientPhotosApi";
+import VoucherDetailModal from "@/components/VoucherDetailModal";
 import SignaturePad, { type SignaturePadHandle } from "@/components/SignaturePad";
 
 const CHANNELS = [
@@ -157,7 +158,12 @@ function AppointmentRow({
       className="flex w-full items-center justify-between rounded-sm bg-stone-50 px-4 py-3 text-left text-sm hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700"
     >
       <div>
-        <p className="font-medium text-stone-800 dark:text-stone-200">{appointment.treatment_name}</p>
+        <p className="font-medium text-stone-800 dark:text-stone-200">
+          {appointment.treatment_name}
+          {appointment.paid_via_voucher_id != null && (
+            <span className="ml-1.5 text-xs text-gold-600 dark:text-gold-400">🎟️</span>
+          )}
+        </p>
         <p className="text-stone-500">
           {new Date(appointment.scheduled_at).toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" })}
         </p>
@@ -436,86 +442,11 @@ function VoucherFormModal({
   );
 }
 
-function RedeemVoucherModal({
-  voucher,
-  onClose,
-  onRedeem,
-}: {
-  voucher: ClientVoucher;
-  onClose: () => void;
-  onRedeem: (amountPln: number, note: string) => Promise<void>;
-}) {
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
-      <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-xl italic text-stone-900 dark:text-stone-100">Wykorzystaj voucher</h2>
-          <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
-            ✕
-          </button>
-        </div>
-        <p className="mb-3 text-sm text-stone-500">
-          {voucher.description} — pozostało {voucher.amount_remaining_pln.toFixed(2)} zł
-        </p>
-        <div className="space-y-3">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-stone-500">Kwota do wykorzystania (zł)</label>
-            <input
-              type="number"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-stone-500">Notatka (opcjonalnie)</label>
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="np. wizyta 12.08"
-              className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
-            />
-          </div>
-          {error && <p className="text-sm text-red-500">{error}</p>}
-          <div className="flex gap-2">
-            <button
-              onClick={async () => {
-                setSaving(true);
-                setError(null);
-                try {
-                  await onRedeem(Number(amount), note.trim());
-                } catch (e) {
-                  setError((e as Error).message);
-                  setSaving(false);
-                }
-              }}
-              disabled={!amount || Number(amount) <= 0 || Number(amount) > voucher.amount_remaining_pln || saving}
-              className="flex-1 rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
-            >
-              Zatwierdź
-            </button>
-            <button
-              onClick={onClose}
-              className="rounded-sm border border-stone-200 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
-            >
-              Anuluj
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function VoucherSection({ clientId }: { clientId: number }) {
   const [vouchers, setVouchers] = useState<ClientVoucher[]>([]);
   const [adding, setAdding] = useState(false);
-  const [redeeming, setRedeeming] = useState<ClientVoucher | null>(null);
+  const [viewing, setViewing] = useState<ClientVoucher | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function load() {
@@ -541,9 +472,10 @@ function VoucherSection({ clientId }: { clientId: number }) {
       ) : (
         <div className="space-y-2">
           {vouchers.map((v) => (
-            <div
+            <button
               key={v.id}
-              className="flex items-center justify-between gap-2 rounded-sm bg-stone-50 px-4 py-3 text-sm dark:bg-stone-800"
+              onClick={() => setViewing(v)}
+              className="flex w-full items-center justify-between gap-2 rounded-sm bg-stone-50 px-4 py-3 text-left text-sm hover:bg-stone-100 dark:bg-stone-800 dark:hover:bg-stone-700"
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-stone-800 dark:text-stone-200">{v.description}</p>
@@ -560,26 +492,21 @@ function VoucherSection({ clientId }: { clientId: number }) {
                   </p>
                   <p className="text-xs text-stone-400">z {v.amount_total_pln.toFixed(2)} zł</p>
                 </div>
-                {v.amount_remaining_pln > 0 && (
-                  <button
-                    onClick={() => setRedeeming(v)}
-                    className="rounded-full bg-gold-50 px-3 py-1.5 text-xs font-medium text-gold-600 hover:bg-gold-100 dark:bg-gold-500/10 dark:text-gold-400"
-                  >
-                    Wykorzystaj
-                  </button>
-                )}
-                <button
-                  onClick={async () => {
+                <span
+                  onClick={async (e) => {
+                    e.stopPropagation();
                     if (!window.confirm(`Usunąć voucher "${v.description}"?`)) return;
                     await vouchersApi.remove(clientId, v.id);
                     load();
                   }}
+                  role="button"
+                  tabIndex={0}
                   className="text-xs text-red-500 hover:underline"
                 >
                   Usuń
-                </button>
+                </span>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       )}
@@ -595,17 +522,7 @@ function VoucherSection({ clientId }: { clientId: number }) {
         />
       )}
 
-      {redeeming && (
-        <RedeemVoucherModal
-          voucher={redeeming}
-          onClose={() => setRedeeming(null)}
-          onRedeem={async (amountPln, note) => {
-            await vouchersApi.redeem(clientId, redeeming.id, amountPln, note || undefined);
-            setRedeeming(null);
-            load();
-          }}
-        />
-      )}
+      {viewing && <VoucherDetailModal voucher={viewing} onClose={() => setViewing(null)} onChanged={load} />}
     </div>
   );
 }

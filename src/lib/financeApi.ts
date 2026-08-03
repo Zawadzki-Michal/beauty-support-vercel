@@ -12,7 +12,7 @@ export type BusinessReport = {
 
 export type IncomeEntry = {
   id: string;
-  source: "appointment" | "manual";
+  source: "appointment" | "manual" | "voucher";
   label: string;
   sublabel: string | null;
   date: string;

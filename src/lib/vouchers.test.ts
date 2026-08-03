@@ -4,7 +4,14 @@ import { makeQueryBuilder, makeSupabaseMock, ok, dbError } from "@/test/supabase
 const supabase = makeSupabaseMock({});
 vi.mock("@/lib/supabase", () => ({ getSupabase: () => supabase }));
 
-import { createVoucher, deleteVoucher, listAllVouchers, listClientVouchers, redeemVoucher } from "./vouchers";
+import {
+  createVoucher,
+  deleteVoucher,
+  listAllVouchers,
+  listClientVouchers,
+  listVoucherRedemptions,
+  redeemVoucher,
+} from "./vouchers";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -193,5 +200,26 @@ describe("listAllVouchers", () => {
   it("returns the error on failure", async () => {
     supabase.from.mockReturnValueOnce(makeQueryBuilder(dbError("boom")));
     expect(await listAllVouchers(false)).toEqual({ error: { message: "boom" } });
+  });
+});
+
+describe("listVoucherRedemptions", () => {
+  it("returns redemptions ordered by the query", async () => {
+    const builder = makeQueryBuilder(
+      ok([{ id: 1, voucher_id: 5, appointment_id: null, amount_pln: 40, note: "wizyta", redeemed_at: "2026-01-01" }])
+    );
+    supabase.from.mockReturnValueOnce(builder);
+
+    const result = await listVoucherRedemptions(5);
+
+    expect(builder.eq).toHaveBeenCalledWith("voucher_id", 5);
+    expect(result).toEqual({
+      data: [{ id: 1, voucher_id: 5, appointment_id: null, amount_pln: 40, note: "wizyta", redeemed_at: "2026-01-01" }],
+    });
+  });
+
+  it("returns the error on failure", async () => {
+    supabase.from.mockReturnValueOnce(makeQueryBuilder(dbError("boom")));
+    expect(await listVoucherRedemptions(5)).toEqual({ error: { message: "boom" } });
   });
 });
