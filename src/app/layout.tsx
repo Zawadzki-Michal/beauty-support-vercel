@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Montserrat, Playfair_Display } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { auth, signOut } from "@/auth";
 import NavBar from "@/components/NavBar";
 import ThemeToggle from "@/components/ThemeToggle";
+import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 
 const montserrat = Montserrat({ subsets: ["latin", "latin-ext"], variable: "--font-montserrat" });
 const playfair = Playfair_Display({ subsets: ["latin", "latin-ext"], variable: "--font-playfair" });
@@ -12,6 +13,23 @@ const playfair = Playfair_Display({ subsets: ["latin", "latin-ext"], variable: "
 export const metadata: Metadata = {
   title: "Beauty Support",
   description: "System zarządzania dla jednoosobowego gabinetu kosmetycznego",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Beauty Support",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#c4a567",
 };
 
 export default async function RootLayout({
@@ -24,6 +42,7 @@ export default async function RootLayout({
   return (
     <html lang="pl" className={`h-full antialiased ${montserrat.variable} ${playfair.variable}`} suppressHydrationWarning>
       <body className="flex h-full min-h-screen flex-col bg-gold-50/40 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
+        <ServiceWorkerRegistration />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {session ? (
             <div className="flex h-screen min-h-0 flex-1 flex-col-reverse sm:flex-row">

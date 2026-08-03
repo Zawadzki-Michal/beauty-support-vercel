@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { clientsApi, type Client, type ClientDetail, type ClientForm } from "@/lib/clientsApi";
 import { documentsApi, type ClientDocument, type DocumentTemplate } from "@/lib/documentsApi";
 import { smsApi, type SmsLogEntry } from "@/lib/smsApi";
+import { vouchersApi, type ClientVoucher } from "@/lib/vouchersApi";
+import { clientPhotosApi, type ClientPhoto, type PhotoKind } from "@/lib/clientPhotosApi";
 import SignaturePad, { type SignaturePadHandle } from "@/components/SignaturePad";
 
 const CHANNELS = [
@@ -363,6 +365,415 @@ function SmsThread({ clientId }: { clientId: number }) {
   );
 }
 
+function VoucherFormModal({
+  onClose,
+  onSave,
+}: {
+  onClose: () => void;
+  onSave: (description: string, amountTotalPln: number) => Promise<void>;
+}) {
+  const [description, setDescription] = useState("");
+  const [amount, setAmount] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
+      <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-display text-xl italic text-stone-900 dark:text-stone-100">🎟️ Nowy voucher</h2>
+          <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
+            ✕
+          </button>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Opis</label>
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="np. Pakiet 5 zabiegów NANOFRAX"
+              className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Kwota (zł)</label>
+            <input
+              type="number"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            />
+          </div>
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          <div className="flex gap-2">
+            <button
+              onClick={async () => {
+                setSaving(true);
+                setError(null);
+                try {
+                  await onSave(description.trim(), Number(amount));
+                } catch (e) {
+                  setError((e as Error).message);
+                  setSaving(false);
+                }
+              }}
+              disabled={!description.trim() || !amount || Number(amount) <= 0 || saving}
+              className="flex-1 rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
+            >
+              Zapisz voucher
+            </button>
+            <button
+              onClick={onClose}
+              className="rounded-sm border border-stone-200 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
+            >
+              Anuluj
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RedeemVoucherModal({
+  voucher,
+  onClose,
+  onRedeem,
+}: {
+  voucher: ClientVoucher;
+  onClose: () => void;
+  onRedeem: (amountPln: number, note: string) => Promise<void>;
+}) {
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
+      <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-display text-xl italic text-stone-900 dark:text-stone-100">Wykorzystaj voucher</h2>
+          <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
+            ✕
+          </button>
+        </div>
+        <p className="mb-3 text-sm text-stone-500">
+          {voucher.description} — pozostało {voucher.amount_remaining_pln.toFixed(2)} zł
+        </p>
+        <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Kwota do wykorzystania (zł)</label>
+            <input
+              type="number"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Notatka (opcjonalnie)</label>
+            <input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="np. wizyta 12.08"
+              className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            />
+          </div>
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          <div className="flex gap-2">
+            <button
+              onClick={async () => {
+                setSaving(true);
+                setError(null);
+                try {
+                  await onRedeem(Number(amount), note.trim());
+                } catch (e) {
+                  setError((e as Error).message);
+                  setSaving(false);
+                }
+              }}
+              disabled={!amount || Number(amount) <= 0 || Number(amount) > voucher.amount_remaining_pln || saving}
+              className="flex-1 rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
+            >
+              Zatwierdź
+            </button>
+            <button
+              onClick={onClose}
+              className="rounded-sm border border-stone-200 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
+            >
+              Anuluj
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VoucherSection({ clientId }: { clientId: number }) {
+  const [vouchers, setVouchers] = useState<ClientVoucher[]>([]);
+  const [adding, setAdding] = useState(false);
+  const [redeeming, setRedeeming] = useState<ClientVoucher | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function load() {
+    vouchersApi.listForClient(clientId).then(setVouchers).catch((e) => setError(e.message));
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientId]);
+
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-sm font-medium text-stone-500">🎟️ Vouchery</h3>
+        <button onClick={() => setAdding(true)} className="text-sm text-gold-500 hover:underline">
+          + Nowy voucher
+        </button>
+      </div>
+      {error && <p className="mb-2 text-sm text-red-500">{error}</p>}
+      {vouchers.length === 0 ? (
+        <p className="text-sm text-stone-400">Brak voucherów.</p>
+      ) : (
+        <div className="space-y-2">
+          {vouchers.map((v) => (
+            <div
+              key={v.id}
+              className="flex items-center justify-between gap-2 rounded-sm bg-stone-50 px-4 py-3 text-sm dark:bg-stone-800"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium text-stone-800 dark:text-stone-200">{v.description}</p>
+                <p className="text-xs text-stone-500">
+                  Zakupiono {new Date(v.purchased_at).toLocaleDateString("pl-PL", { dateStyle: "medium" })}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <div className="text-right">
+                  <p
+                    className={`font-medium ${v.amount_remaining_pln > 0 ? "text-gold-600 dark:text-gold-400" : "text-stone-400 line-through"}`}
+                  >
+                    {v.amount_remaining_pln.toFixed(2)} zł
+                  </p>
+                  <p className="text-xs text-stone-400">z {v.amount_total_pln.toFixed(2)} zł</p>
+                </div>
+                {v.amount_remaining_pln > 0 && (
+                  <button
+                    onClick={() => setRedeeming(v)}
+                    className="rounded-full bg-gold-50 px-3 py-1.5 text-xs font-medium text-gold-600 hover:bg-gold-100 dark:bg-gold-500/10 dark:text-gold-400"
+                  >
+                    Wykorzystaj
+                  </button>
+                )}
+                <button
+                  onClick={async () => {
+                    if (!window.confirm(`Usunąć voucher "${v.description}"?`)) return;
+                    await vouchersApi.remove(clientId, v.id);
+                    load();
+                  }}
+                  className="text-xs text-red-500 hover:underline"
+                >
+                  Usuń
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {adding && (
+        <VoucherFormModal
+          onClose={() => setAdding(false)}
+          onSave={async (description, amountTotalPln) => {
+            await vouchersApi.create(clientId, description, amountTotalPln);
+            setAdding(false);
+            load();
+          }}
+        />
+      )}
+
+      {redeeming && (
+        <RedeemVoucherModal
+          voucher={redeeming}
+          onClose={() => setRedeeming(null)}
+          onRedeem={async (amountPln, note) => {
+            await vouchersApi.redeem(clientId, redeeming.id, amountPln, note || undefined);
+            setRedeeming(null);
+            load();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+const PHOTO_KIND_LABEL: Record<PhotoKind, string> = { before: "Przed", after: "Po", other: "Inne" };
+
+function UploadPhotoModal({
+  onClose,
+  onUpload,
+}: {
+  onClose: () => void;
+  onUpload: (kind: PhotoKind, file: File, caption: string) => Promise<void>;
+}) {
+  const [kind, setKind] = useState<PhotoKind>("before");
+  const [file, setFile] = useState<File | null>(null);
+  const [caption, setCaption] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
+      <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-display text-xl italic text-stone-900 dark:text-stone-100">📷 Dodaj zdjęcie</h2>
+          <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
+            ✕
+          </button>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Rodzaj</label>
+            <div className="flex gap-2">
+              {(["before", "after", "other"] as PhotoKind[]).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setKind(k)}
+                  className={`flex-1 rounded-sm border px-3 py-2.5 text-sm ${
+                    kind === k
+                      ? "border-gold-400 bg-gold-50 text-gold-600 dark:bg-gold-500/10"
+                      : "border-stone-200 text-stone-500 dark:border-stone-700"
+                  }`}
+                >
+                  {PHOTO_KIND_LABEL[k]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Zdjęcie</label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className="w-full text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Opis (opcjonalnie)</label>
+            <input
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            />
+          </div>
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          <div className="flex gap-2">
+            <button
+              onClick={async () => {
+                if (!file) return;
+                setSaving(true);
+                setError(null);
+                try {
+                  await onUpload(kind, file, caption.trim());
+                } catch (e) {
+                  setError((e as Error).message);
+                  setSaving(false);
+                }
+              }}
+              disabled={!file || saving}
+              className="flex-1 rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
+            >
+              {saving ? "Wysyłanie…" : "Dodaj"}
+            </button>
+            <button
+              onClick={onClose}
+              className="rounded-sm border border-stone-200 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
+            >
+              Anuluj
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PhotoSection({ clientId }: { clientId: number }) {
+  const [photos, setPhotos] = useState<ClientPhoto[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function load() {
+    clientPhotosApi.list(clientId).then(setPhotos).catch((e) => setError(e.message));
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientId]);
+
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-sm font-medium text-stone-500">📷 Zdjęcia</h3>
+        <button onClick={() => setUploading(true)} className="text-sm text-gold-500 hover:underline">
+          + Dodaj zdjęcie
+        </button>
+      </div>
+      {error && <p className="mb-2 text-sm text-red-500">{error}</p>}
+      {photos.length === 0 ? (
+        <p className="text-sm text-stone-400">Brak zdjęć.</p>
+      ) : (
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {photos.map((p) => (
+            <div
+              key={p.id}
+              className="group relative aspect-square overflow-hidden rounded-sm bg-stone-100 dark:bg-stone-800"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- dynamic, auth-gated API route, not a static asset next/image can optimize */}
+              <img
+                src={clientPhotosApi.fileUrl(clientId, p.id)}
+                alt={p.caption ?? PHOTO_KIND_LABEL[p.kind]}
+                className="h-full w-full object-cover"
+              />
+              <span className="absolute left-1 top-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
+                {PHOTO_KIND_LABEL[p.kind]}
+              </span>
+              <button
+                onClick={async () => {
+                  if (!window.confirm("Usunąć to zdjęcie?")) return;
+                  await clientPhotosApi.remove(clientId, p.id);
+                  load();
+                }}
+                className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-xs text-white opacity-0 group-hover:opacity-100"
+                aria-label="Usuń zdjęcie"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {uploading && (
+        <UploadPhotoModal
+          onClose={() => setUploading(false)}
+          onUpload={async (kind, file, caption) => {
+            await clientPhotosApi.upload(clientId, kind, file, caption || undefined);
+            setUploading(false);
+            load();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 function ClientDetailPanel({
   clientId,
   onChanged,
@@ -505,6 +916,10 @@ function ClientDetailPanel({
           </div>
         )}
       </div>
+
+      <VoucherSection clientId={clientId} />
+
+      <PhotoSection clientId={clientId} />
 
       <div>
         <div className="mb-2 flex items-center justify-between">

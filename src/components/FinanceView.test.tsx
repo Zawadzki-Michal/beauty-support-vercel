@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import FinanceView from "./FinanceView";
 import { financeApi, type BusinessReport, type IncomeEntry, type Transaction } from "@/lib/financeApi";
+import { vouchersApi, type VoucherWithClient } from "@/lib/vouchersApi";
 
 vi.mock("@/lib/financeApi", () => ({
   financeApi: {
@@ -13,6 +14,12 @@ vi.mock("@/lib/financeApi", () => ({
     deleteExpense: vi.fn(),
     createIncomeEntry: vi.fn(),
     deleteIncomeEntry: vi.fn(),
+  },
+}));
+
+vi.mock("@/lib/vouchersApi", () => ({
+  vouchersApi: {
+    listAll: vi.fn(),
   },
 }));
 
@@ -38,6 +45,7 @@ function setupHappyPath() {
   vi.mocked(financeApi.getReport).mockResolvedValue(report);
   vi.mocked(financeApi.getIncomeEntries).mockResolvedValue(incomeEntries);
   vi.mocked(financeApi.listExpenses).mockResolvedValue(expenses);
+  vi.mocked(vouchersApi.listAll).mockResolvedValue([]);
 }
 
 describe("FinanceView", () => {
@@ -61,6 +69,7 @@ describe("FinanceView", () => {
     vi.mocked(financeApi.getReport).mockRejectedValue(new Error("Nie udało się wczytać raportu"));
     vi.mocked(financeApi.getIncomeEntries).mockResolvedValue([]);
     vi.mocked(financeApi.listExpenses).mockResolvedValue([]);
+    vi.mocked(vouchersApi.listAll).mockResolvedValue([]);
 
     render(<FinanceView />);
 
@@ -105,6 +114,30 @@ describe("FinanceView", () => {
         note: null,
       })
     );
+  });
+
+  it("shows active vouchers by default and toggles to all vouchers", async () => {
+    setupHappyPath();
+    const activeVoucher: VoucherWithClient = {
+      id: 1,
+      client_id: 1,
+      client_name: "Anna Nowak",
+      description: "Pakiet 5 zabiegów",
+      amount_total_pln: 500,
+      amount_remaining_pln: 300,
+      purchased_at: "2026-01-01T00:00:00Z",
+    };
+    vi.mocked(vouchersApi.listAll).mockResolvedValue([activeVoucher]);
+    const user = userEvent.setup();
+    render(<FinanceView />);
+    await screen.findByText("100.00 zł");
+
+    expect(await screen.findByText("Anna Nowak")).toBeInTheDocument();
+    expect(screen.getByText("Pakiet 5 zabiegów")).toBeInTheDocument();
+    expect(vouchersApi.listAll).toHaveBeenCalledWith(true);
+
+    await user.click(screen.getByRole("button", { name: "Pokaż wszystkie" }));
+    await waitFor(() => expect(vouchersApi.listAll).toHaveBeenCalledWith(false));
   });
 
   it("deletes an expense after confirming", async () => {
