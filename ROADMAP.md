@@ -39,13 +39,21 @@ Stan: szkielet Next.js na Vercel + Supabase, login-gate (Google OAuth, Auth.js),
 
 ## 6. Wersja demo pod zdjęcia na stronę (portfolio)
 
-Potrzebne osobno od produkcyjnej appki żony — nie da się bezpiecznie robić zrzutów ekranu produkcyjnej wersji z prawdziwymi danymi klientek (PII) do publicznego opisu projektu na stronie.
+Potrzebne osobno od produkcyjnej appki żony — nie da się bezpiecznie robić zrzutów ekranu produkcyjnej wersji z prawdziwymi danymi klientek (PII) do publicznego opisu projektu na stronie. Ten sam deployment podwójnie służy też jako **środowisko stagingowe** — dopóki śledzi `main` (nie osobny branch), zawsze pokazuje to, co realnie zmergowane, ale na fikcyjnych danych, więc można na nim swobodnie klikać/testować bez ryzyka dla danych żony.
 
-Rekomendowane podejście, do zrobienia jako osobny krok gdy moduły z punktów 1-4 będą gotowe:
+`scripts/seed-demo.mjs` — ✅ gotowy, generuje fikcyjne polskie imiona/nazwiska/telefony (`+48 5XX XXX XXX`), zabiegi/wizyty rozłożone w czasie (kalendarz wygląda na "żywy"), wpisy finansowe, **oraz** produkty/sprzedaż produktową, karnety/vouchery z rozliczeniami, i zdjęcia przed/po (prawdziwe, wygenerowane placeholder PNG-i wgrane do Storage — nie tylko metadane) — pokrywa wszystkie moduły z sekcji 1-4 łącznie z tymi dodanymi po pierwszej wersji skryptu. Odmawia uruchomienia, jeśli `SUPABASE_URL` wskazuje na produkcyjny projekt.
 
-1. **Osobny projekt Supabase** ("beauty-support-demo") z tym samym schematem (te same pliki migracji, `supabase db push` na inny projekt).
-2. **Skrypt seed** (`scripts/seed-demo.ts`) generujący realistyczne, ale fikcyjne dane: polskie imiona i nazwiska, telefony w formacie `+48 5XX XXX XXX` (nieprzypisane realnym osobom), zabiegi/wizyty rozłożone w czasie tak, żeby kalendarz i historia wyglądały na "żywe", przykładowe wpisy finansowe.
-3. **Osobny deployment na Vercel** (drugi projekt albo drugi branch z innym zestawem zmiennych środowiskowych) wskazujący na bazę demo — bez realnych sekretów gabinetu (inny `WEBAPP_ALLOWED_EMAILS`, albo tymczasowo otwarty dostęp tylko na czas robienia zrzutów, potem z powrotem zamknięty).
-4. Zrzuty ekranu z tej wersji trafiają na stronę portfolio — zero ryzyka wycieku danych prawdziwych klientek.
+**Status: działa** — projekt Supabase ("beauty-support-demo") i projekt Vercel utworzone, wstępnie zseedowane, zalogowane, wszystkie moduły widoczne.
+
+Nowe migracje trafiają na demo automatycznie — job `migrate-demo` w `.github/workflows/ci.yml` uruchamia `supabase db push --db-url ...` po każdym pushu na `main` (po tym jak `test` przejdzie), celowo **tylko dla demo, nie dla produkcji** (auto-migracja produkcji na każdy merge to zbyt duże ryzyko bez okna na review — tam zostaje ręcznie jak dziś). Wymaga sekretu `DEMO_SUPABASE_DB_URL` (connection string z hasłem) w Settings → Secrets repo na GitHubie — ustawiony ręcznie raz, poza zasięgiem tego repo.
+
+Kroki, które były potrzebne ręcznie, żeby dojść do obecnego stanu (do powtórzenia tylko gdyby trzeba było odtworzyć środowisko demo od zera):
+
+1. **Nowy projekt Supabase** ("beauty-support-demo", darmowy tier).
+2. W SQL Editor uruchom po kolei wszystkie pliki z `supabase/migrations/` (`0001` → `0009`) — tworzą też buckety Storage (`documents`, `client-photos`) potrzebne seedowi. (Odtąd nowe migracje automatyczne, patrz wyżej.)
+3. Project Settings → API: skopiuj `Project URL` i `service_role` key.
+4. Uruchom seed lokalnie: `SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/seed-demo.mjs`.
+5. **Nowy projekt Vercel** wskazujący na to samo repo GitHub, branch `main` (ten sam co produkcja — patrz wyżej), ale z własnym zestawem zmiennych środowiskowych: `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` z kroku 3, nowy losowy `WEBAPP_SECRET_KEY`, `WEBAPP_ALLOWED_EMAILS` z Twoim adresem. `GOOGLE_OAUTH_CLIENT_ID`/`SECRET` można zostawić te same co produkcja — wystarczy dodać domenę nowego projektu Vercel jako kolejny Authorized redirect URI w tym samym kliencie OAuth w Google Cloud Console.
+6. Deploy → zaloguj się → zrzuty ekranu do portfolio. Zero ryzyka wycieku danych prawdziwych klientek, bo baza jest całkowicie odrębna.
 
 Alternatywa szybsza, ale mniej czysta: ten sam projekt Supabase, ale osobna flaga `is_demo` na rekordach + filtr w zapytaniach — odradzane, bo łatwo o pomyłkę (prawdziwe dane trafiające na zrzut ekranu) i miesza dane demo z produkcyjnymi w jednej bazie.
