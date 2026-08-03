@@ -7,6 +7,7 @@ import { documentsApi, type ClientDocument, type DocumentTemplate } from "@/lib/
 import { smsApi, type SmsLogEntry } from "@/lib/smsApi";
 import { vouchersApi, type ClientVoucher } from "@/lib/vouchersApi";
 import { clientPhotosApi, type ClientPhoto, type PhotoKind } from "@/lib/clientPhotosApi";
+import { productsApi, type ProductSaleWithProduct } from "@/lib/productsApi";
 import VoucherDetailModal from "@/components/VoucherDetailModal";
 import SignaturePad, { type SignaturePadHandle } from "@/components/SignaturePad";
 
@@ -691,6 +692,46 @@ function PhotoSection({ clientId }: { clientId: number }) {
   );
 }
 
+function ProductPurchaseSection({ clientId }: { clientId: number }) {
+  const [sales, setSales] = useState<ProductSaleWithProduct[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    productsApi.salesForClient(clientId).then(setSales).catch((e) => setError(e.message));
+  }, [clientId]);
+
+  return (
+    <div>
+      <h3 className="mb-2 text-sm font-medium text-stone-500">🛍️ Zakupione produkty</h3>
+      {error && <p className="mb-2 text-sm text-red-500">{error}</p>}
+      {sales === null ? (
+        <p className="text-sm text-stone-400">Wczytywanie…</p>
+      ) : sales.length === 0 ? (
+        <p className="text-sm text-stone-400">Brak zakupionych produktów.</p>
+      ) : (
+        <div className="space-y-2">
+          {sales.map((s) => (
+            <div
+              key={s.id}
+              className="flex items-center justify-between rounded-sm bg-stone-50 px-4 py-3 text-sm dark:bg-stone-800"
+            >
+              <div>
+                <p className="font-medium text-stone-800 dark:text-stone-200">
+                  {s.product_name} × {s.quantity}
+                </p>
+                <p className="text-xs text-stone-500">
+                  {new Date(s.sold_at).toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" })}
+                </p>
+              </div>
+              <p className="font-medium text-green-600">{(s.price_charged_pln * s.quantity).toFixed(2)} zł</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ClientDetailPanel({
   clientId,
   onChanged,
@@ -837,6 +878,8 @@ function ClientDetailPanel({
       <VoucherSection clientId={clientId} />
 
       <PhotoSection clientId={clientId} />
+
+      <ProductPurchaseSection clientId={clientId} />
 
       <div>
         <div className="mb-2 flex items-center justify-between">
