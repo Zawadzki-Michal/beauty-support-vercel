@@ -7,6 +7,7 @@ import { documentsApi } from "@/lib/documentsApi";
 import { smsApi } from "@/lib/smsApi";
 import { vouchersApi, type ClientVoucher } from "@/lib/vouchersApi";
 import { clientPhotosApi } from "@/lib/clientPhotosApi";
+import { productsApi, type ProductSaleWithProduct } from "@/lib/productsApi";
 
 const push = vi.fn();
 const replace = vi.fn();
@@ -63,6 +64,12 @@ vi.mock("@/lib/clientPhotosApi", () => ({
   },
 }));
 
+vi.mock("@/lib/productsApi", () => ({
+  productsApi: {
+    salesForClient: vi.fn(),
+  },
+}));
+
 const clients: Client[] = [
   {
     id: 1,
@@ -108,6 +115,7 @@ function mockDefaults() {
   vi.mocked(smsApi.clientLog).mockResolvedValue([]);
   vi.mocked(vouchersApi.listForClient).mockResolvedValue([]);
   vi.mocked(clientPhotosApi.list).mockResolvedValue([]);
+  vi.mocked(productsApi.salesForClient).mockResolvedValue([]);
 }
 
 describe("ClientsView", () => {
@@ -330,6 +338,40 @@ describe("ClientsView", () => {
 
       expect(window.confirm).toHaveBeenCalledWith("Usunąć to zdjęcie?");
       await waitFor(() => expect(clientPhotosApi.remove).toHaveBeenCalledWith(1, 1));
+    });
+  });
+
+  describe("purchased products", () => {
+    it("shows purchased products on the client card", async () => {
+      const sale: ProductSaleWithProduct = {
+        id: 1,
+        product_id: 5,
+        client_id: 1,
+        quantity: 2,
+        price_charged_pln: 40,
+        cost_pln_at_sale: 20,
+        sold_at: "2026-01-05T10:00:00Z",
+        note: null,
+        product_name: "Szampon",
+      };
+      vi.mocked(productsApi.salesForClient).mockResolvedValue([sale]);
+      const user = userEvent.setup();
+      render(<ClientsView />);
+      await screen.findByText("Anna Nowak");
+      await user.click(screen.getByText("Anna Nowak"));
+
+      expect(await screen.findByText("Szampon × 2")).toBeInTheDocument();
+      expect(screen.getByText("80.00 zł")).toBeInTheDocument();
+      expect(productsApi.salesForClient).toHaveBeenCalledWith(1);
+    });
+
+    it("shows an empty state when the client hasn't bought any products", async () => {
+      const user = userEvent.setup();
+      render(<ClientsView />);
+      await screen.findByText("Anna Nowak");
+      await user.click(screen.getByText("Anna Nowak"));
+
+      expect(await screen.findByText("Brak zakupionych produktów.")).toBeInTheDocument();
     });
   });
 });

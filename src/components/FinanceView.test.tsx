@@ -4,6 +4,8 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import FinanceView from "./FinanceView";
 import { financeApi, type BusinessReport, type IncomeEntry, type Transaction } from "@/lib/financeApi";
 import { vouchersApi, type VoucherWithClient } from "@/lib/vouchersApi";
+import { productsApi, type Product } from "@/lib/productsApi";
+import { clientsApi } from "@/lib/clientsApi";
 
 vi.mock("@/lib/financeApi", () => ({
   financeApi: {
@@ -22,6 +24,24 @@ vi.mock("@/lib/vouchersApi", () => ({
     listAll: vi.fn(),
     listRedemptions: vi.fn(),
     redeem: vi.fn(),
+  },
+}));
+
+vi.mock("@/lib/productsApi", () => ({
+  productsApi: {
+    list: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+    sell: vi.fn(),
+    salesForProduct: vi.fn(),
+    report: vi.fn(),
+  },
+}));
+
+vi.mock("@/lib/clientsApi", () => ({
+  clientsApi: {
+    list: vi.fn(),
   },
 }));
 
@@ -48,6 +68,9 @@ function setupHappyPath() {
   vi.mocked(financeApi.getIncomeEntries).mockResolvedValue(incomeEntries);
   vi.mocked(financeApi.listExpenses).mockResolvedValue(expenses);
   vi.mocked(vouchersApi.listAll).mockResolvedValue([]);
+  vi.mocked(productsApi.list).mockResolvedValue([]);
+  vi.mocked(productsApi.report).mockResolvedValue({ revenue_pln: 0, cost_pln: 0, profit_pln: 0, units_sold: 0 });
+  vi.mocked(clientsApi.list).mockResolvedValue([]);
 }
 
 describe("FinanceView", () => {
@@ -74,6 +97,9 @@ describe("FinanceView", () => {
     ]);
     vi.mocked(financeApi.listExpenses).mockResolvedValue([]);
     vi.mocked(vouchersApi.listAll).mockResolvedValue([]);
+    vi.mocked(productsApi.list).mockResolvedValue([]);
+    vi.mocked(productsApi.report).mockResolvedValue({ revenue_pln: 0, cost_pln: 0, profit_pln: 0, units_sold: 0 });
+    vi.mocked(clientsApi.list).mockResolvedValue([]);
 
     render(<FinanceView />);
 
@@ -88,6 +114,9 @@ describe("FinanceView", () => {
     vi.mocked(financeApi.getIncomeEntries).mockResolvedValue([]);
     vi.mocked(financeApi.listExpenses).mockResolvedValue([]);
     vi.mocked(vouchersApi.listAll).mockResolvedValue([]);
+    vi.mocked(productsApi.list).mockResolvedValue([]);
+    vi.mocked(productsApi.report).mockResolvedValue({ revenue_pln: 0, cost_pln: 0, profit_pln: 0, units_sold: 0 });
+    vi.mocked(clientsApi.list).mockResolvedValue([]);
 
     render(<FinanceView />);
 
@@ -179,6 +208,128 @@ describe("FinanceView", () => {
     await user.click(screen.getByText("Anna Nowak"));
 
     expect(await screen.findByText("Historia wykorzystania")).toBeInTheDocument();
+  });
+
+  describe("products", () => {
+    const product: Product = {
+      id: 1,
+      name: "Szampon",
+      cost_pln: 20,
+      price_pln: 40,
+      quantity: 1,
+      low_stock_threshold: 2,
+      active: true,
+      created_at: "2026-01-01T00:00:00Z",
+    };
+
+    it("shows a low-stock warning banner", async () => {
+      setupHappyPath();
+      vi.mocked(productsApi.list).mockResolvedValue([product]);
+      render(<FinanceView />);
+      await screen.findByText("100.00 zł");
+
+      expect(await screen.findByText(/Niski stan: Szampon \(1 szt\.\)/)).toBeInTheDocument();
+    });
+
+    it("shows the period-scoped revenue/profit/units summary", async () => {
+      setupHappyPath();
+      vi.mocked(productsApi.report).mockResolvedValue({ revenue_pln: 120, cost_pln: 65, profit_pln: 55, units_sold: 7 });
+      render(<FinanceView />);
+      await screen.findByText("100.00 zł");
+
+      expect(await screen.findByText("120.00 zł")).toBeInTheDocument();
+      expect(screen.getByText("55.00 zł")).toBeInTheDocument();
+      expect(screen.getByText("7")).toBeInTheDocument();
+    });
+
+    it("adds a new product through the modal", async () => {
+      setupHappyPath();
+      vi.mocked(productsApi.create).mockResolvedValue(product);
+      const user = userEvent.setup();
+      render(<FinanceView />);
+      await screen.findByText("100.00 zł");
+
+      await user.click(screen.getByRole("button", { name: "+ Nowy produkt" }));
+      await user.type(screen.getByPlaceholderText("np. Szampon"), "Szampon");
+      await user.type(screen.getByPlaceholderText("Koszt (zł/szt.)"), "20");
+      await user.type(screen.getByPlaceholderText("Cena (zł/szt.)"), "40");
+      await user.click(screen.getByRole("button", { name: "Zapisz produkt" }));
+
+      await waitFor(() =>
+        expect(productsApi.create).toHaveBeenCalledWith({
+          name: "Szampon",
+          cost_pln: 20,
+          price_pln: 40,
+          quantity: 0,
+          low_stock_threshold: 2,
+        })
+      );
+    });
+
+    it("records a sale from the product detail modal", async () => {
+      setupHappyPath();
+      vi.mocked(productsApi.list).mockResolvedValue([{ ...product, quantity: 5 }]);
+      vi.mocked(productsApi.salesForProduct).mockResolvedValue([]);
+      vi.mocked(productsApi.sell).mockResolvedValue({
+        id: 1,
+        product_id: 1,
+        client_id: null,
+        quantity: 2,
+        price_charged_pln: 40,
+        cost_pln_at_sale: 20,
+        sold_at: "2026-01-02T00:00:00Z",
+        note: null,
+      });
+      const user = userEvent.setup();
+      render(<FinanceView />);
+      await screen.findByText("100.00 zł");
+      await user.click(screen.getByText("Szampon"));
+      await screen.findByText("Historia sprzedaży");
+
+      const quantityInput = screen.getByPlaceholderText("Ilość");
+      await user.clear(quantityInput);
+      await user.type(quantityInput, "2");
+      await user.click(screen.getByRole("button", { name: "Sprzedaj" }));
+
+      await waitFor(() =>
+        expect(productsApi.sell).toHaveBeenCalledWith(1, { client_id: undefined, quantity: 2, price_charged_pln: 40 })
+      );
+    });
+
+    it("restocks a product from the detail modal", async () => {
+      setupHappyPath();
+      vi.mocked(productsApi.list).mockResolvedValue([product]);
+      vi.mocked(productsApi.salesForProduct).mockResolvedValue([]);
+      vi.mocked(productsApi.update).mockResolvedValue({ ...product, quantity: 11 });
+      const user = userEvent.setup();
+      render(<FinanceView />);
+      await screen.findByText("100.00 zł");
+      await user.click(screen.getByText("Szampon"));
+      await screen.findByText("Historia sprzedaży");
+
+      await user.type(screen.getByPlaceholderText("Ilość dostawy"), "10");
+      await user.click(screen.getByRole("button", { name: "Dodaj" }));
+
+      await waitFor(() => expect(productsApi.update).toHaveBeenCalledWith(1, { restock_quantity: 10 }));
+    });
+
+    it("deletes a product after confirming", async () => {
+      setupHappyPath();
+      vi.mocked(productsApi.list).mockResolvedValue([product]);
+      vi.mocked(productsApi.salesForProduct).mockResolvedValue([]);
+      vi.mocked(productsApi.remove).mockResolvedValue({ ok: true });
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+      const user = userEvent.setup();
+      render(<FinanceView />);
+      await screen.findByText("100.00 zł");
+      await user.click(screen.getByText("Szampon"));
+      await screen.findByText("Historia sprzedaży");
+
+      await user.click(screen.getByRole("button", { name: "Usuń produkt" }));
+
+      expect(window.confirm).toHaveBeenCalledWith('Usunąć produkt "Szampon"?');
+      await waitFor(() => expect(productsApi.remove).toHaveBeenCalledWith(1));
+    });
   });
 
   it("deletes an expense after confirming", async () => {
