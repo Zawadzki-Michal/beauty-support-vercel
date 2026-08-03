@@ -30,6 +30,7 @@ vi.mock("@/lib/calendarApi", () => ({
 vi.mock("@/lib/clientsApi", () => ({
   clientsApi: {
     list: vi.fn(),
+    create: vi.fn(),
   },
 }));
 
@@ -167,6 +168,34 @@ describe("CalendarView", () => {
 
     expect(window.confirm).toHaveBeenCalledWith("Usunąć wizytę: Anna Nowak — Manicure?");
     await waitFor(() => expect(appointmentsApi.remove).toHaveBeenCalledWith(42));
+  });
+
+  it("adds a new client inline from the client picker and selects them", async () => {
+    const newClient: Client = {
+      id: 2,
+      name: "Basia Kot",
+      phone: "600 111 222",
+      has_whatsapp: false,
+      facebook_handle: null,
+      preferred_channel: "sms",
+      notes: null,
+      created_at: "2026-01-02T00:00:00Z",
+    };
+    vi.mocked(clientsApi.create).mockResolvedValue(newClient);
+    const user = userEvent.setup();
+    render(<CalendarView onViewClient={onViewClient} />);
+    await screen.findByText(/Anna Nowak/);
+
+    await user.click(screen.getByRole("button", { name: "+ Nowa wizyta" }));
+    await user.click(screen.getByPlaceholderText("🔍 Szukaj klientki…"));
+    await user.click(screen.getByRole("button", { name: "+ Dodaj nową klientkę" }));
+
+    await user.type(screen.getByPlaceholderText("Imię i nazwisko"), "Basia Kot");
+    await user.type(screen.getByPlaceholderText("Telefon"), "600 111 222");
+    await user.click(screen.getByRole("button", { name: "Dodaj" }));
+
+    await waitFor(() => expect(clientsApi.create).toHaveBeenCalledWith({ name: "Basia Kot", phone: "600 111 222" }));
+    expect(await screen.findByDisplayValue("Basia Kot")).toBeInTheDocument();
   });
 
   it("opens the tomorrow-reminders popup and sends reminders", async () => {

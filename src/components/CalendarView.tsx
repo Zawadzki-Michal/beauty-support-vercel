@@ -55,18 +55,48 @@ function ClientPicker({
   clients,
   value,
   onChange,
+  onCreateClient,
 }: {
   clients: Client[];
   value: number | "";
   onChange: (id: number) => void;
+  onCreateClient: (name: string, phone: string) => Promise<Client>;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const selected = clients.find((c) => c.id === value);
   const filtered = (query ? clients.filter((c) => c.name.toLowerCase().includes(query.toLowerCase())) : clients).slice(
     0,
     30
   );
+
+  function startCreating() {
+    setNewName(query);
+    setNewPhone("");
+    setError(null);
+    setCreating(true);
+  }
+
+  async function submitCreate() {
+    if (!newName.trim() || !newPhone.trim()) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const client = await onCreateClient(newName.trim(), newPhone.trim());
+      onChange(client.id);
+      setCreating(false);
+      setOpen(false);
+      setQuery("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setSaving(false);
+  }
 
   return (
     <div className="relative">
@@ -80,26 +110,77 @@ function ClientPicker({
           setQuery("");
           setOpen(true);
         }}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onBlur={() => {
+          if (creating) return;
+          setTimeout(() => setOpen(false), 150);
+        }}
         placeholder="🔍 Szukaj klientki…"
         className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
       />
       {open && (
-        <div className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-sm border border-gold-200 bg-white shadow-lg dark:border-stone-700 dark:bg-stone-900">
-          {filtered.length === 0 && <p className="p-3 text-sm text-stone-400">Brak wyników.</p>}
-          {filtered.map((c) => (
-            <button
-              key={c.id}
-              onMouseDown={() => {
-                onChange(c.id);
-                setOpen(false);
-                setQuery("");
-              }}
-              className="block w-full px-3 py-2 text-left text-sm hover:bg-gold-50 dark:hover:bg-stone-800"
-            >
-              {c.name}
-            </button>
-          ))}
+        <div className="absolute z-20 mt-1 w-full rounded-sm border border-gold-200 bg-white shadow-lg dark:border-stone-700 dark:bg-stone-900">
+          {creating ? (
+            <div className="p-3">
+              <p className="mb-2 text-xs font-medium text-stone-500">+ Nowa klientka</p>
+              <input
+                autoFocus
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Imię i nazwisko"
+                className="mb-2 w-full rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-800"
+              />
+              <input
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value)}
+                placeholder="Telefon"
+                className="mb-2 w-full rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-800"
+              />
+              {error && <p className="mb-2 text-xs text-red-500">{error}</p>}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={submitCreate}
+                  disabled={!newName.trim() || !newPhone.trim() || saving}
+                  className="flex-1 rounded-sm bg-gold-500 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
+                >
+                  {saving ? "Dodawanie…" : "Dodaj"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreating(false)}
+                  className="rounded-sm border border-stone-200 bg-white px-3 py-1.5 text-xs text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
+                >
+                  Anuluj
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="max-h-48 overflow-y-auto">
+              <button
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  startCreating();
+                }}
+                className="block w-full border-b border-gold-100 px-3 py-2 text-left text-sm font-medium text-gold-600 hover:bg-gold-50 dark:border-stone-700 dark:text-gold-400 dark:hover:bg-stone-800"
+              >
+                + Dodaj nową klientkę
+              </button>
+              {filtered.length === 0 && <p className="p-3 text-sm text-stone-400">Brak wyników.</p>}
+              {filtered.map((c) => (
+                <button
+                  key={c.id}
+                  onMouseDown={() => {
+                    onChange(c.id);
+                    setOpen(false);
+                    setQuery("");
+                  }}
+                  className="block w-full px-3 py-2 text-left text-sm hover:bg-gold-50 dark:hover:bg-stone-800"
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -111,6 +192,7 @@ function AppointmentFormFields({
   treatments,
   clientId,
   setClientId,
+  onCreateClient,
   treatmentId,
   setTreatmentId,
   date,
@@ -126,6 +208,7 @@ function AppointmentFormFields({
   treatments: TreatmentType[];
   clientId: number | "";
   setClientId: (id: number) => void;
+  onCreateClient: (name: string, phone: string) => Promise<Client>;
   treatmentId: number | "";
   setTreatmentId: (id: number) => void;
   date: string;
@@ -147,7 +230,7 @@ function AppointmentFormFields({
     <>
       <div className="mb-3">
         <label className="mb-1 block text-xs font-medium text-stone-500">👤 Klientka</label>
-        <ClientPicker clients={clients} value={clientId} onChange={setClientId} />
+        <ClientPicker clients={clients} value={clientId} onChange={setClientId} onCreateClient={onCreateClient} />
       </div>
       <div className="mb-3">
         <label className="mb-1 block text-xs font-medium text-stone-500">💅 Zabieg</label>
@@ -213,6 +296,7 @@ function NewAppointmentPopup({
   treatments,
   onClose,
   onSave,
+  onCreateClient,
   onGoToTreatments,
 }: {
   date: string;
@@ -227,6 +311,7 @@ function NewAppointmentPopup({
     price_charged_pln: number | null;
     note: string | null;
   }) => Promise<void>;
+  onCreateClient: (name: string, phone: string) => Promise<Client>;
   onGoToTreatments: () => void;
 }) {
   const [clientId, setClientId] = useState<number | "">(clients[0]?.id ?? "");
@@ -247,9 +332,7 @@ function NewAppointmentPopup({
             ✕
           </button>
         </div>
-        {clients.length === 0 ? (
-          <p className="text-sm text-stone-400">Dodaj najpierw klientkę w zakładce Klientki.</p>
-        ) : treatments.length === 0 ? (
+        {treatments.length === 0 ? (
           <div className="rounded-sm bg-stone-50 p-3 text-sm text-stone-500 dark:bg-stone-800">
             Brak zabiegów w cenniku.{" "}
             <button onClick={onGoToTreatments} className="text-gold-500 hover:underline">
@@ -264,6 +347,7 @@ function NewAppointmentPopup({
               treatments={treatments}
               clientId={clientId}
               setClientId={setClientId}
+              onCreateClient={onCreateClient}
               treatmentId={treatmentId}
               setTreatmentId={setTreatmentId}
               date={d}
@@ -423,6 +507,7 @@ function AppointmentModal({
   onClose,
   onSaved,
   onDeleted,
+  onCreateClient,
   onViewClient,
 }: {
   appointment: Appointment;
@@ -431,6 +516,7 @@ function AppointmentModal({
   onClose: () => void;
   onSaved: (id: number, patch: Record<string, unknown>) => Promise<void>;
   onDeleted: (id: number) => Promise<void>;
+  onCreateClient: (name: string, phone: string) => Promise<Client>;
   onViewClient: (clientId: number) => void;
 }) {
   const local = new Date(appointment.scheduled_at);
@@ -600,6 +686,7 @@ function AppointmentModal({
           treatments={treatmentOptions}
           clientId={clientId}
           setClientId={setClientId}
+          onCreateClient={onCreateClient}
           treatmentId={treatmentId}
           setTreatmentId={setTreatmentId}
           date={date}
@@ -838,6 +925,12 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
     return d;
   });
 
+  async function createClientInline(name: string, phone: string): Promise<Client> {
+    const client = await clientsApi.create({ name, phone });
+    setClients((cs) => [...cs, client].sort((a, b) => a.name.localeCompare(b.name, "pl")));
+    return client;
+  }
+
   async function markStatus(id: number, status: string) {
     if (status === "completed") {
       const appt = appointments.find((x) => x.id === id);
@@ -1065,6 +1158,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
             await appointmentsApi.remove(id);
             refresh();
           }}
+          onCreateClient={createClientInline}
           onViewClient={(clientId) => {
             setSelectedAppointment(null);
             onViewClient(clientId);
@@ -1084,6 +1178,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
             setSlotPopup(null);
             refresh();
           }}
+          onCreateClient={createClientInline}
           onGoToTreatments={() => router.push("/treatments")}
         />
       )}
