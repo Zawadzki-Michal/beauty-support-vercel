@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { appointmentsApi, treatmentTypesApi, type Appointment, type TreatmentType } from "@/lib/calendarApi";
 import { clientsApi, type Client } from "@/lib/clientsApi";
 import { smsApi, type ReminderCandidate } from "@/lib/smsApi";
+import { vouchersApi, type ClientVoucher } from "@/lib/vouchersApi";
 
 const DAY_START_HOUR = 7;
 const DAY_END_HOUR = 21;
@@ -500,6 +501,140 @@ function TomorrowRemindersPopup({ onClose }: { onClose: () => void }) {
   );
 }
 
+function PaymentChoiceModal({
+  vouchers,
+  suggestedPrice,
+  onClose,
+  onCash,
+  onVoucher,
+}: {
+  vouchers: ClientVoucher[];
+  suggestedPrice: string;
+  onClose: () => void;
+  onCash: (price: number) => Promise<void>;
+  onVoucher: (voucherId: number, amount: number) => Promise<void>;
+}) {
+  const [voucherId, setVoucherId] = useState<number | "">(vouchers[0]?.id ?? "");
+  const [voucherAmount, setVoucherAmount] = useState(suggestedPrice);
+  const [cashAmount, setCashAmount] = useState(suggestedPrice);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const selectedVoucher = vouchers.find((v) => v.id === voucherId);
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/30 sm:items-center">
+      <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-display text-xl italic text-stone-900 dark:text-stone-100">Jak zapłacono?</h2>
+          <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
+            ✕
+          </button>
+        </div>
+
+        <div className="mb-4 rounded-sm bg-gold-50 p-3 dark:bg-gold-500/10">
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gold-600 dark:text-gold-400">
+            🎟️ Zapłać voucherem
+          </p>
+          {vouchers.length > 1 && (
+            <select
+              value={voucherId}
+              onChange={(e) => setVoucherId(Number(e.target.value))}
+              className="mb-2 w-full rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+            >
+              {vouchers.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.description} ({v.amount_remaining_pln.toFixed(2)} zł)
+                </option>
+              ))}
+            </select>
+          )}
+          {vouchers.length === 1 && (
+            <p className="mb-2 text-sm text-stone-600 dark:text-stone-300">
+              {vouchers[0].description} — {vouchers[0].amount_remaining_pln.toFixed(2)} zł pozostało
+            </p>
+          )}
+          <div className="flex gap-2">
+            <input
+              type="number"
+              value={voucherAmount}
+              onChange={(e) => setVoucherAmount(e.target.value)}
+              placeholder="Kwota (zł)"
+              className="w-full rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+            />
+            <button
+              onClick={async () => {
+                if (!voucherId) return;
+                setSaving(true);
+                setError(null);
+                try {
+                  await onVoucher(voucherId, Number(voucherAmount));
+                } catch (e) {
+                  setError((e as Error).message);
+                  setSaving(false);
+                }
+              }}
+              disabled={
+                !voucherId ||
+                !voucherAmount ||
+                Number(voucherAmount) <= 0 ||
+                (selectedVoucher ? Number(voucherAmount) > selectedVoucher.amount_remaining_pln : true) ||
+                saving
+              }
+              className="shrink-0 rounded-sm bg-gold-500 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
+            >
+              Voucherem
+            </button>
+          </div>
+        </div>
+
+        <div className="mb-1 flex items-center gap-2 text-xs text-stone-400">
+          <div className="h-px flex-1 bg-stone-200 dark:bg-stone-700" />
+          lub
+          <div className="h-px flex-1 bg-stone-200 dark:bg-stone-700" />
+        </div>
+
+        <div className="mt-3">
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-stone-500">💰 Gotówka / karta</p>
+          <div className="flex gap-2">
+            <input
+              type="number"
+              value={cashAmount}
+              onChange={(e) => setCashAmount(e.target.value)}
+              placeholder="Kwota (zł)"
+              className="w-full rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+            />
+            <button
+              onClick={async () => {
+                setSaving(true);
+                setError(null);
+                try {
+                  await onCash(Number(cashAmount));
+                } catch (e) {
+                  setError((e as Error).message);
+                  setSaving(false);
+                }
+              }}
+              disabled={!cashAmount || Number(cashAmount) <= 0 || saving}
+              className="shrink-0 rounded-sm border border-stone-300 px-4 py-2 text-xs font-medium uppercase tracking-wide text-stone-600 disabled:opacity-40 dark:border-stone-700 dark:text-stone-300"
+            >
+              Gotówką
+            </button>
+          </div>
+        </div>
+
+        {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
+
+        <button
+          onClick={onClose}
+          className="mt-4 w-full rounded-sm border border-stone-200 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
+        >
+          Anuluj
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function AppointmentModal({
   appointment,
   clients,
@@ -535,7 +670,16 @@ function AppointmentModal({
     booking: appointment.booking_sms_sent_at,
     confirmation: appointment.reminder_sent_at,
   });
+  const [activeVouchers, setActiveVouchers] = useState<ClientVoucher[]>([]);
+  const [showPaymentChoice, setShowPaymentChoice] = useState(false);
   const status = STATUS_LABEL[appointment.status] || STATUS_LABEL.scheduled;
+
+  useEffect(() => {
+    vouchersApi
+      .listForClient(appointment.client_id)
+      .then((vouchers) => setActiveVouchers(vouchers.filter((v) => v.amount_remaining_pln > 0)))
+      .catch(() => {});
+  }, [appointment.client_id]);
 
   async function sendSms(kind: "booking" | "confirmation") {
     setSendingSms(kind);
@@ -561,6 +705,10 @@ function AppointmentModal({
       ];
 
   async function changeStatus(newStatus: string) {
+    if (newStatus === "completed" && activeVouchers.length > 0) {
+      setShowPaymentChoice(true);
+      return;
+    }
     setSaving(true);
     setError(null);
     const patch: Record<string, unknown> = { status: newStatus };
@@ -584,7 +732,25 @@ function AppointmentModal({
     }
   }
 
+  async function completeWithCash(finalPrice: number) {
+    await onSaved(appointment.id, { status: "completed", price_charged_pln: finalPrice, paid_via_voucher_id: null });
+    onClose();
+  }
+
+  async function completeWithVoucher(voucherId: number, amount: number) {
+    await vouchersApi.redeem(
+      appointment.client_id,
+      voucherId,
+      amount,
+      `${appointment.treatment_name} — ${new Date(appointment.scheduled_at).toLocaleDateString("pl-PL")}`,
+      appointment.id
+    );
+    await onSaved(appointment.id, { status: "completed", price_charged_pln: amount, paid_via_voucher_id: voucherId });
+    onClose();
+  }
+
   return (
+    <>
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
       <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
         <div className="mb-3 flex items-center justify-between">
@@ -597,8 +763,15 @@ function AppointmentModal({
           </button>
         </div>
 
-        <div className="mb-4 flex items-center justify-between">
-          <span className={`inline-block rounded-full px-2.5 py-1 text-xs ${status.color}`}>{status.label}</span>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className={`inline-block rounded-full px-2.5 py-1 text-xs ${status.color}`}>{status.label}</span>
+            {appointment.paid_via_voucher_id != null && (
+              <span className="inline-block rounded-full bg-gold-50 px-2.5 py-1 text-xs text-gold-600 dark:bg-gold-500/10 dark:text-gold-400">
+                🎟️ Voucher
+              </span>
+            )}
+          </div>
           <button
             onClick={() => onViewClient(appointment.client_id)}
             className="rounded-full bg-gold-50 px-3 py-1.5 text-xs font-medium text-gold-600 hover:bg-gold-100 dark:bg-gold-500/10 dark:text-gold-400 dark:hover:bg-gold-500/20"
@@ -751,6 +924,16 @@ function AppointmentModal({
         </div>
       </div>
     </div>
+    {showPaymentChoice && (
+      <PaymentChoiceModal
+        vouchers={activeVouchers}
+        suggestedPrice={price}
+        onClose={() => setShowPaymentChoice(false)}
+        onCash={completeWithCash}
+        onVoucher={completeWithVoucher}
+      />
+    )}
+    </>
   );
 }
 
@@ -811,6 +994,7 @@ function DayView({
             >
               <span className="font-medium">
                 {start.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })} {a.client_name}
+                {a.paid_via_voucher_id != null && " 🎟️"}
               </span>
               {height > 30 && <span className="block truncate opacity-80">{a.treatment_name}</span>}
             </button>
@@ -1057,6 +1241,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
                                   minute: "2-digit",
                                 })}{" "}
                                 — {a.client_name}
+                                {a.paid_via_voucher_id != null && " 🎟️"}
                               </p>
                               <p className="text-xs text-stone-500">{a.treatment_name}</p>
                             </div>
@@ -1131,6 +1316,7 @@ export default function CalendarView({ onViewClient }: { onViewClient: (clientId
                           >
                             {new Date(a.scheduled_at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}{" "}
                             {a.client_name}
+                            {a.paid_via_voucher_id != null && " 🎟️"}
                           </button>
                         );
                       })}

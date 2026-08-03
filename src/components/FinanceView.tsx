@@ -9,6 +9,7 @@ import {
   type Transaction,
 } from "@/lib/financeApi";
 import { vouchersApi, type VoucherWithClient } from "@/lib/vouchersApi";
+import VoucherDetailModal from "@/components/VoucherDetailModal";
 
 const PERIODS: { value: Period; label: string }[] = [
   { value: "today", label: "Dziś" },
@@ -114,6 +115,14 @@ export default function FinanceView() {
   const [loading, setLoading] = useState(true);
   const [vouchers, setVouchers] = useState<VoucherWithClient[]>([]);
   const [activeVouchersOnly, setActiveVouchersOnly] = useState(true);
+  const [viewingVoucher, setViewingVoucher] = useState<VoucherWithClient | null>(null);
+
+  function refreshVouchers() {
+    vouchersApi
+      .listAll(activeVouchersOnly)
+      .then(setVouchers)
+      .catch((e) => setError(e.message));
+  }
 
   function refresh() {
     setLoading(true);
@@ -131,10 +140,8 @@ export default function FinanceView() {
   }, [period]);
 
   useEffect(() => {
-    vouchersApi
-      .listAll(activeVouchersOnly)
-      .then(setVouchers)
-      .catch((e) => setError(e.message));
+    refreshVouchers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeVouchersOnly]);
 
   async function removeExpense(id: number) {
@@ -314,7 +321,11 @@ export default function FinanceView() {
                 </thead>
                 <tbody>
                   {vouchers.map((v) => (
-                    <tr key={v.id} className="border-b border-stone-50 last:border-0 dark:border-stone-700/50">
+                    <tr
+                      key={v.id}
+                      onClick={() => setViewingVoucher(v)}
+                      className="cursor-pointer border-b border-stone-50 last:border-0 hover:bg-stone-50 dark:border-stone-700/50 dark:hover:bg-stone-700/40"
+                    >
                       <td className="px-4 py-2.5 font-medium text-stone-800 dark:text-stone-200">{v.client_name}</td>
                       <td className="px-4 py-2.5 text-stone-600 dark:text-stone-300">{v.description}</td>
                       <td className="px-4 py-2.5 text-stone-600 dark:text-stone-300">{v.amount_total_pln.toFixed(2)} zł</td>
@@ -355,6 +366,13 @@ export default function FinanceView() {
             setAddingExpense(false);
             refresh();
           }}
+        />
+      )}
+      {viewingVoucher && (
+        <VoucherDetailModal
+          voucher={viewingVoucher}
+          onClose={() => setViewingVoucher(null)}
+          onChanged={refreshVouchers}
         />
       )}
     </div>

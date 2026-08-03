@@ -50,6 +50,7 @@ vi.mock("@/lib/vouchersApi", () => ({
     create: vi.fn(),
     remove: vi.fn(),
     redeem: vi.fn(),
+    listRedemptions: vi.fn(),
   },
 }));
 
@@ -94,6 +95,7 @@ const clientDetail: ClientDetail = {
       scheduled_at: "2099-01-01T10:00:00",
       status: "scheduled",
       price_charged_pln: null,
+      paid_via_voucher_id: null,
     },
   ],
 };
@@ -175,6 +177,21 @@ describe("ClientsView", () => {
     expect(smsApi.clientLog).toHaveBeenCalledWith(1);
   });
 
+  it("shows a voucher badge on appointment history rows paid via a voucher", async () => {
+    vi.mocked(clientsApi.get).mockResolvedValue({
+      ...clientDetail,
+      appointments: [{ ...clientDetail.appointments[0], status: "completed", paid_via_voucher_id: 7 }],
+    });
+    const user = userEvent.setup();
+    render(<ClientsView />);
+    await screen.findByText("Anna Nowak");
+
+    await user.click(screen.getByText("Anna Nowak"));
+    await screen.findByRole("heading", { name: "Anna Nowak" });
+
+    expect(screen.getByText("🎟️")).toBeInTheDocument();
+  });
+
   it("selects the client referenced by the ?focus= deep link and clears it", async () => {
     searchParams = new URLSearchParams("focus=1");
     render(<ClientsView />);
@@ -224,8 +241,9 @@ describe("ClientsView", () => {
       await waitFor(() => expect(vouchersApi.create).toHaveBeenCalledWith(1, "Pakiet 5 zabiegów", 500));
     });
 
-    it("redeems part of a voucher's balance", async () => {
+    it("redeems part of a voucher's balance from the detail modal", async () => {
       vi.mocked(vouchersApi.listForClient).mockResolvedValue([voucher]);
+      vi.mocked(vouchersApi.listRedemptions).mockResolvedValue([]);
       vi.mocked(vouchersApi.redeem).mockResolvedValue({ ...voucher, amount_remaining_pln: 260 });
       const user = userEvent.setup();
       render(<ClientsView />);
@@ -233,11 +251,11 @@ describe("ClientsView", () => {
       await user.click(screen.getByText("Anna Nowak"));
       await screen.findByText("Pakiet 5 zabiegów");
 
-      await user.click(screen.getByRole("button", { name: "Wykorzystaj" }));
+      await user.click(screen.getByText("Pakiet 5 zabiegów"));
+      await screen.findByText("Historia wykorzystania");
       await user.type(screen.getByPlaceholderText("np. wizyta 12.08"), "wizyta");
-      const amountInput = screen.getByRole("spinbutton");
-      await user.type(amountInput, "40");
-      await user.click(screen.getByRole("button", { name: "Zatwierdź" }));
+      await user.type(screen.getByPlaceholderText("Kwota (zł)"), "40");
+      await user.click(screen.getByRole("button", { name: "Zapisz wykorzystanie" }));
 
       await waitFor(() => expect(vouchersApi.redeem).toHaveBeenCalledWith(1, 5, 40, "wizyta"));
     });

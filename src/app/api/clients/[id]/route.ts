@@ -22,7 +22,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
 
   const { data: appointments, error: appointmentsError } = await supabase
     .from("appointment")
-    .select("id, scheduled_at, status, price_charged_pln, treatment_type:treatment_type_id(name)")
+    .select("id, scheduled_at, status, price_charged_pln, paid_via_voucher_id, treatment_type:treatment_type_id(name)")
     .eq("client_id", id)
     .order("scheduled_at", { ascending: false });
 
@@ -37,6 +37,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
       scheduled_at: a.scheduled_at,
       status: a.status,
       price_charged_pln: a.price_charged_pln,
+      paid_via_voucher_id: a.paid_via_voucher_id,
       treatment_name: (a.treatment_type as unknown as { name: string } | null)?.name ?? "-",
     })),
   });

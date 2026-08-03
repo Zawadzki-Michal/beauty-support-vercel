@@ -52,6 +52,26 @@ describe("PATCH /api/appointments/[id]", () => {
     expect(supabase.from).toHaveBeenCalledTimes(1);
   });
 
+  it("passes paid_via_voucher_id through to the update and the returned DTO", async () => {
+    const builder = makeQueryBuilder(ok({ ...row, status: "completed", price_charged_pln: 100, paid_via_voucher_id: 7 }));
+    supabase.from.mockReturnValueOnce(builder);
+    syncAppointmentCalendarEvent.mockResolvedValueOnce("evt-1");
+
+    const res = await PATCH(
+      new NextRequest("http://localhost/api/appointments/5", {
+        method: "PATCH",
+        body: JSON.stringify({ status: "completed", price_charged_pln: 100, paid_via_voucher_id: 7 }),
+      }),
+      { params: Promise.resolve({ id: "5" }) }
+    );
+
+    expect(builder.update).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "completed", price_charged_pln: 100, paid_via_voucher_id: 7 })
+    );
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toMatchObject({ paid_via_voucher_id: 7 });
+  });
+
   it("looks up confirmed_at first when status is set to confirmed", async () => {
     supabase.from.mockReturnValueOnce(makeQueryBuilder(ok({ confirmed_at: null })));
     supabase.from.mockReturnValueOnce(makeQueryBuilder(ok(row)));

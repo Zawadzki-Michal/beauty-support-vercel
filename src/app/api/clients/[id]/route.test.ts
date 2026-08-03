@@ -47,6 +47,30 @@ describe("GET /api/clients/[id]", () => {
     });
   });
 
+  it("includes paid_via_voucher_id on appointment history rows", async () => {
+    supabase.from.mockReturnValueOnce(makeQueryBuilder(ok({ id: 1, name: "Ala" })));
+    supabase.from.mockReturnValueOnce(
+      makeQueryBuilder(
+        ok([
+          {
+            id: 10,
+            scheduled_at: "2026-01-01T09:00:00.000Z",
+            status: "completed",
+            price_charged_pln: 100,
+            paid_via_voucher_id: 7,
+            treatment_type: { name: "Manicure" },
+          },
+        ])
+      )
+    );
+
+    const res = await GET(new NextRequest("http://localhost/api/clients/1"), {
+      params: Promise.resolve({ id: "1" }),
+    });
+
+    await expect(res.json()).resolves.toMatchObject({ appointments: [{ paid_via_voucher_id: 7 }] });
+  });
+
   it("returns 404 when the client does not exist", async () => {
     supabase.from.mockReturnValueOnce(makeQueryBuilder(ok(null)));
     const res = await GET(new NextRequest("http://localhost/api/clients/999"), {

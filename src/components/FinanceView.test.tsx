@@ -20,6 +20,8 @@ vi.mock("@/lib/financeApi", () => ({
 vi.mock("@/lib/vouchersApi", () => ({
   vouchersApi: {
     listAll: vi.fn(),
+    listRedemptions: vi.fn(),
+    redeem: vi.fn(),
   },
 }));
 
@@ -63,6 +65,22 @@ describe("FinanceView", () => {
     expect(screen.getByText("60.00 zł")).toBeInTheDocument();
     expect(screen.getByText("Sprzedaż kremu")).toBeInTheDocument();
     expect(screen.getByText("materiały")).toBeInTheDocument();
+  });
+
+  it("shows a voucher-purchase income entry without a delete button", async () => {
+    vi.mocked(financeApi.getReport).mockResolvedValue(report);
+    vi.mocked(financeApi.getIncomeEntries).mockResolvedValue([
+      { id: "voucher-9", source: "voucher", label: "Anna Nowak", sublabel: "Pakiet 5 zabiegów", date: "2026-08-01", amount_pln: 500 },
+    ]);
+    vi.mocked(financeApi.listExpenses).mockResolvedValue([]);
+    vi.mocked(vouchersApi.listAll).mockResolvedValue([]);
+
+    render(<FinanceView />);
+
+    expect(await screen.findByText("Anna Nowak")).toBeInTheDocument();
+    expect(screen.getByText("Pakiet 5 zabiegów")).toBeInTheDocument();
+    expect(screen.getByText("+500.00 zł")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Usuń wpis")).not.toBeInTheDocument();
   });
 
   it("shows an error banner when a request fails", async () => {
@@ -138,6 +156,29 @@ describe("FinanceView", () => {
 
     await user.click(screen.getByRole("button", { name: "Pokaż wszystkie" }));
     await waitFor(() => expect(vouchersApi.listAll).toHaveBeenCalledWith(false));
+  });
+
+  it("opens the voucher detail modal when a voucher row is clicked", async () => {
+    setupHappyPath();
+    const activeVoucher: VoucherWithClient = {
+      id: 1,
+      client_id: 1,
+      client_name: "Anna Nowak",
+      description: "Pakiet 5 zabiegów",
+      amount_total_pln: 500,
+      amount_remaining_pln: 300,
+      purchased_at: "2026-01-01T00:00:00Z",
+    };
+    vi.mocked(vouchersApi.listAll).mockResolvedValue([activeVoucher]);
+    vi.mocked(vouchersApi.listRedemptions).mockResolvedValue([]);
+    const user = userEvent.setup();
+    render(<FinanceView />);
+    await screen.findByText("100.00 zł");
+    await screen.findByText("Anna Nowak");
+
+    await user.click(screen.getByText("Anna Nowak"));
+
+    expect(await screen.findByText("Historia wykorzystania")).toBeInTheDocument();
   });
 
   it("deletes an expense after confirming", async () => {

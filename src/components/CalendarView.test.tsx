@@ -5,6 +5,7 @@ import CalendarView from "./CalendarView";
 import { appointmentsApi, treatmentTypesApi, type Appointment, type TreatmentType } from "@/lib/calendarApi";
 import { clientsApi, type Client } from "@/lib/clientsApi";
 import { smsApi } from "@/lib/smsApi";
+import { vouchersApi, type ClientVoucher } from "@/lib/vouchersApi";
 
 const push = vi.fn();
 const replace = vi.fn();
@@ -42,6 +43,13 @@ vi.mock("@/lib/smsApi", () => ({
   },
 }));
 
+vi.mock("@/lib/vouchersApi", () => ({
+  vouchersApi: {
+    listForClient: vi.fn(),
+    redeem: vi.fn(),
+  },
+}));
+
 const clients: Client[] = [
   {
     id: 1,
@@ -73,6 +81,7 @@ const appointment: Appointment = {
   scheduled_at: todayAt(10),
   status: "scheduled",
   price_charged_pln: null,
+  paid_via_voucher_id: null,
   note: null,
   booking_sms_sent_at: null,
   reminder_sent_at: null,
@@ -84,6 +93,7 @@ function mockDefaults() {
   vi.mocked(appointmentsApi.list).mockResolvedValue([appointment]);
   vi.mocked(treatmentTypesApi.list).mockResolvedValue(treatments);
   vi.mocked(clientsApi.list).mockResolvedValue(clients);
+  vi.mocked(vouchersApi.listForClient).mockResolvedValue([]);
 }
 
 describe("CalendarView", () => {
@@ -128,6 +138,19 @@ describe("CalendarView", () => {
 
     expect(await screen.findByRole("heading", { name: "Anna Nowak" })).toBeInTheDocument();
     expect(screen.getByText("Zaplanowana")).toBeInTheDocument();
+  });
+
+  it("shows a voucher badge in the day view and modal for a voucher-paid visit", async () => {
+    vi.mocked(appointmentsApi.list).mockResolvedValue([{ ...appointment, status: "completed", paid_via_voucher_id: 7 }]);
+    const user = userEvent.setup();
+    render(<CalendarView onViewClient={onViewClient} />);
+
+    expect(await screen.findByText(/Anna Nowak 🎟️/)).toBeInTheDocument();
+
+    await user.click(screen.getByText(/Anna Nowak/));
+    await screen.findByRole("heading", { name: "Anna Nowak" });
+
+    expect(screen.getByText("🎟️ Voucher")).toBeInTheDocument();
   });
 
   it("confirms a scheduled appointment from the modal", async () => {
@@ -214,5 +237,105 @@ describe("CalendarView", () => {
 
     await waitFor(() => expect(smsApi.sendTomorrowReminders).toHaveBeenCalledWith([42]));
     expect(await screen.findByText(/Wysłano 1/)).toBeInTheDocument();
+  });
+
+  describe("completing an appointment", () => {
+    it("falls back to the price prompt when the client has no active vouchers", async () => {
+      vi.mocked(appointmentsApi.update).mockResolvedValue({ ...appointment, status: "completed", price_charged_pln: 100 });
+      vi.spyOn(window, "prompt").mockReturnValue("100");
+      const user = userEvent.setup();
+      render(<CalendarView onViewClient={onViewClient} />);
+      await screen.findByText(/Anna Nowak/);
+      await user.click(screen.getByText(/Anna Nowak/));
+      await screen.findByRole("heading", { name: "Anna Nowak" });
+
+      await user.click(screen.getByRole("button", { name: "✓ Wykonana" }));
+
+      expect(window.prompt).toHaveBeenCalledWith("Ile pobrano za wizytę (zł)?");
+      await waitFor(() =>
+        expect(appointmentsApi.update).toHaveBeenCalledWith(42, { status: "completed", price_charged_pln: 100 })
+      );
+    });
+
+    it("offers a payment choice when the client has an active voucher, and completes via voucher", async () => {
+      const voucher: ClientVoucher = {
+        id: 7,
+        client_id: 1,
+        description: "Pakiet 5 zabiegów",
+        amount_total_pln: 500,
+        amount_remaining_pln: 300,
+        purchased_at: "2026-01-01T00:00:00Z",
+      };
+      vi.mocked(vouchersApi.listForClient).mockResolvedValue([voucher]);
+      vi.mocked(vouchersApi.redeem).mockResolvedValue({ ...voucher, amount_remaining_pln: 200 });
+      vi.mocked(appointmentsApi.update).mockResolvedValue({
+        ...appointment,
+        status: "completed",
+        price_charged_pln: 100,
+        paid_via_voucher_id: 7,
+      });
+      const user = userEvent.setup();
+      render(<CalendarView onViewClient={onViewClient} />);
+      await screen.findByText(/Anna Nowak/);
+      await user.click(screen.getByText(/Anna Nowak/));
+      await screen.findByRole("heading", { name: "Anna Nowak" });
+
+      await user.click(screen.getByRole("button", { name: "✓ Wykonana" }));
+      expect(await screen.findByText("Jak zapłacono?")).toBeInTheDocument();
+
+      const [voucherAmountInput] = screen.getAllByPlaceholderText("Kwota (zł)");
+      await user.type(voucherAmountInput, "100");
+      await user.click(screen.getByRole("button", { name: "Voucherem" }));
+
+      await waitFor(() =>
+        expect(vouchersApi.redeem).toHaveBeenCalledWith(1, 7, 100, expect.stringContaining("Manicure"), 42)
+      );
+      await waitFor(() =>
+        expect(appointmentsApi.update).toHaveBeenCalledWith(42, {
+          status: "completed",
+          price_charged_pln: 100,
+          paid_via_voucher_id: 7,
+        })
+      );
+    });
+
+    it("completes with cash from the payment-choice modal when the client has a voucher but pays another way", async () => {
+      const voucher: ClientVoucher = {
+        id: 7,
+        client_id: 1,
+        description: "Pakiet 5 zabiegów",
+        amount_total_pln: 500,
+        amount_remaining_pln: 300,
+        purchased_at: "2026-01-01T00:00:00Z",
+      };
+      vi.mocked(vouchersApi.listForClient).mockResolvedValue([voucher]);
+      vi.mocked(appointmentsApi.update).mockResolvedValue({
+        ...appointment,
+        status: "completed",
+        price_charged_pln: 100,
+        paid_via_voucher_id: null,
+      });
+      const user = userEvent.setup();
+      render(<CalendarView onViewClient={onViewClient} />);
+      await screen.findByText(/Anna Nowak/);
+      await user.click(screen.getByText(/Anna Nowak/));
+      await screen.findByRole("heading", { name: "Anna Nowak" });
+
+      await user.click(screen.getByRole("button", { name: "✓ Wykonana" }));
+      expect(await screen.findByText("Jak zapłacono?")).toBeInTheDocument();
+
+      const [, cashAmountInput] = screen.getAllByPlaceholderText("Kwota (zł)");
+      await user.type(cashAmountInput, "100");
+      await user.click(screen.getByRole("button", { name: "Gotówką" }));
+
+      expect(vouchersApi.redeem).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(appointmentsApi.update).toHaveBeenCalledWith(42, {
+          status: "completed",
+          price_charged_pln: 100,
+          paid_via_voucher_id: null,
+        })
+      );
+    });
   });
 });
