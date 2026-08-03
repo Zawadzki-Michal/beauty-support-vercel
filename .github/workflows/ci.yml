@@ -33,3 +33,22 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  migrate-demo:
+    name: Apply migrations to the demo Supabase project
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Push pending migrations to demo
+        run: supabase db push --db-url "$DEMO_SUPABASE_DB_URL" --yes
+        env:
+          DEMO_SUPABASE_DB_URL: ${{ secrets.DEMO_SUPABASE_DB_URL }}
