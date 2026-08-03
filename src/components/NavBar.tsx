@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { id: "clients", href: "/clients", label: "Klientki", icon: "👤", ready: true },
   { id: "calendar", href: "/calendar", label: "Kalendarz", icon: "📅", ready: true },
-  { id: "income", href: "/income", label: "Dochody", icon: "💰", ready: true },
+  { id: "income", href: "/income", label: "Finanse", icon: "💰", ready: true },
   { id: "chat", href: "/chat", label: "Czat", icon: "💬", ready: true },
   { id: "settings", href: "/treatments", label: "Narzędzia", icon: "🛠️", ready: true },
 ];

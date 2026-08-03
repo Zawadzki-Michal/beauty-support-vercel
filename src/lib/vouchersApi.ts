@@ -35,6 +35,17 @@ export const vouchersApi = {
       body: JSON.stringify({ description, amount_total_pln: amountTotalPln }),
     }).then((r) => json<ClientVoucher>(r));
   },
+  update(
+    clientId: number,
+    voucherId: number,
+    input: { description?: string; amount_total_pln?: number; amount_remaining_pln?: number }
+  ) {
+    return fetch(`/api/clients/${clientId}/vouchers/${voucherId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+    }).then((r) => json<ClientVoucher>(r));
+  },
   remove(clientId: number, voucherId: number) {
     return fetch(`/api/clients/${clientId}/vouchers/${voucherId}`, { method: "DELETE" }).then((r) =>
       json<{ ok: boolean }>(r)

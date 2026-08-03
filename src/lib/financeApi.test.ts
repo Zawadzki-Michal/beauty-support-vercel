@@ -86,6 +86,25 @@ describe("financeApi.createExpense", () => {
   });
 });
 
+describe("financeApi.updateExpense", () => {
+  it("PATCHes the input as JSON and resolves with the updated transaction", async () => {
+    const input = { amount_pln: 25, ts: "2026-01-02" };
+    const fetchMock = mockFetch({ id: 2, amount_pln: 25, category: "supplies", note: "gloves", ts: "2026-01-02T10:00:00Z" });
+    const result = await financeApi.updateExpense(2, input);
+    expect(fetchMock).toHaveBeenCalledWith("/api/expenses/2", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    expect(result.amount_pln).toBe(25);
+  });
+
+  it("throws the server error message on a non-ok response", async () => {
+    mockFetch({ error: "not found" }, 404);
+    await expect(financeApi.updateExpense(2, { amount_pln: 1 })).rejects.toThrow("not found");
+  });
+});
+
 describe("financeApi.deleteExpense", () => {
   it("calls DELETE /api/expenses/:id and resolves with ok", async () => {
     const fetchMock = mockFetch({ ok: true });
@@ -116,6 +135,25 @@ describe("financeApi.createIncomeEntry", () => {
   it("throws the server error message on a non-ok response", async () => {
     mockFetch({ error: "invalid amount" }, 400);
     await expect(financeApi.createIncomeEntry({ amount_pln: -1, category: "x" })).rejects.toThrow("invalid amount");
+  });
+});
+
+describe("financeApi.updateIncomeEntry", () => {
+  it("PATCHes the input as JSON to /api/income-entries/:id and resolves with the updated transaction", async () => {
+    const input = { amount_pln: 35, ts: "2026-01-03" };
+    const fetchMock = mockFetch({ id: 3, amount_pln: 35, category: "tip", note: null, ts: "2026-01-03T10:00:00Z" });
+    const result = await financeApi.updateIncomeEntry(3, input);
+    expect(fetchMock).toHaveBeenCalledWith("/api/income-entries/3", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    expect(result.amount_pln).toBe(35);
+  });
+
+  it("throws the server error message on a non-ok response", async () => {
+    mockFetch({ error: "not found" }, 404);
+    await expect(financeApi.updateIncomeEntry(3, { amount_pln: 1 })).rejects.toThrow("not found");
   });
 });
 

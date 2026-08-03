@@ -11,6 +11,7 @@ import {
   listClientVouchers,
   listVoucherRedemptions,
   redeemVoucher,
+  updateVoucher,
 } from "./vouchers";
 
 beforeEach(() => {
@@ -86,6 +87,30 @@ describe("deleteVoucher", () => {
     expect(builder.delete).toHaveBeenCalled();
     expect(builder.eq).toHaveBeenCalledWith("id", 5);
     expect(builder.eq).toHaveBeenCalledWith("client_id", 2);
+  });
+});
+
+describe("updateVoucher", () => {
+  it("only includes provided fields, scoped to client_id", async () => {
+    const builder = makeQueryBuilder(
+      ok({ id: 5, client_id: 2, description: "Nowy opis", amount_total_pln: 500, amount_remaining_pln: 300, purchased_at: "2026-01-01" })
+    );
+    supabase.from.mockReturnValueOnce(builder);
+
+    const result = await updateVoucher(2, 5, { description: "Nowy opis" });
+
+    expect(builder.update).toHaveBeenCalledWith({ description: "Nowy opis" });
+    expect(builder.eq).toHaveBeenCalledWith("id", 5);
+    expect(builder.eq).toHaveBeenCalledWith("client_id", 2);
+    expect(result.description).toBe("Nowy opis");
+  });
+
+  it("throws a 500 on db failure", async () => {
+    supabase.from.mockReturnValueOnce(makeQueryBuilder(dbError("update failed")));
+    await expect(updateVoucher(2, 5, { amount_total_pln: 100 })).rejects.toMatchObject({
+      message: "update failed",
+      status: 500,
+    });
   });
 });
 
