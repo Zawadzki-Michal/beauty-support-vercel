@@ -5,6 +5,8 @@ import ClientsView from "./ClientsView";
 import { clientsApi, type Client, type ClientDetail } from "@/lib/clientsApi";
 import { documentsApi } from "@/lib/documentsApi";
 import { smsApi } from "@/lib/smsApi";
+import { vouchersApi, type ClientVoucher } from "@/lib/vouchersApi";
+import { clientPhotosApi } from "@/lib/clientPhotosApi";
 
 const push = vi.fn();
 const replace = vi.fn();
@@ -39,6 +41,24 @@ vi.mock("@/lib/smsApi", () => ({
   smsApi: {
     clientLog: vi.fn(),
     sendToClient: vi.fn(),
+  },
+}));
+
+vi.mock("@/lib/vouchersApi", () => ({
+  vouchersApi: {
+    listForClient: vi.fn(),
+    create: vi.fn(),
+    remove: vi.fn(),
+    redeem: vi.fn(),
+  },
+}));
+
+vi.mock("@/lib/clientPhotosApi", () => ({
+  clientPhotosApi: {
+    list: vi.fn(),
+    upload: vi.fn(),
+    remove: vi.fn(),
+    fileUrl: vi.fn((clientId: number, id: number) => `/api/clients/${clientId}/photos/${id}/file`),
   },
 }));
 
@@ -84,6 +104,8 @@ function mockDefaults() {
   vi.mocked(documentsApi.listClientDocuments).mockResolvedValue([]);
   vi.mocked(documentsApi.listTemplates).mockResolvedValue([]);
   vi.mocked(smsApi.clientLog).mockResolvedValue([]);
+  vi.mocked(vouchersApi.listForClient).mockResolvedValue([]);
+  vi.mocked(clientPhotosApi.list).mockResolvedValue([]);
 }
 
 describe("ClientsView", () => {
@@ -174,5 +196,122 @@ describe("ClientsView", () => {
 
     expect(window.confirm).toHaveBeenCalledWith("Usunąć klientkę Anna Nowak?");
     await waitFor(() => expect(clientsApi.remove).toHaveBeenCalledWith(1));
+  });
+
+  describe("vouchers", () => {
+    const voucher: ClientVoucher = {
+      id: 5,
+      client_id: 1,
+      description: "Pakiet 5 zabiegów",
+      amount_total_pln: 500,
+      amount_remaining_pln: 300,
+      purchased_at: "2026-01-01T00:00:00Z",
+    };
+
+    it("adds a new voucher through the modal", async () => {
+      vi.mocked(vouchersApi.create).mockResolvedValue(voucher);
+      const user = userEvent.setup();
+      render(<ClientsView />);
+      await screen.findByText("Anna Nowak");
+      await user.click(screen.getByText("Anna Nowak"));
+      await screen.findByRole("heading", { name: "Anna Nowak" });
+
+      await user.click(screen.getByRole("button", { name: "+ Nowy voucher" }));
+      await user.type(screen.getByPlaceholderText("np. Pakiet 5 zabiegów NANOFRAX"), "Pakiet 5 zabiegów");
+      await user.type(screen.getByRole("spinbutton"), "500");
+      await user.click(screen.getByRole("button", { name: "Zapisz voucher" }));
+
+      await waitFor(() => expect(vouchersApi.create).toHaveBeenCalledWith(1, "Pakiet 5 zabiegów", 500));
+    });
+
+    it("redeems part of a voucher's balance", async () => {
+      vi.mocked(vouchersApi.listForClient).mockResolvedValue([voucher]);
+      vi.mocked(vouchersApi.redeem).mockResolvedValue({ ...voucher, amount_remaining_pln: 260 });
+      const user = userEvent.setup();
+      render(<ClientsView />);
+      await screen.findByText("Anna Nowak");
+      await user.click(screen.getByText("Anna Nowak"));
+      await screen.findByText("Pakiet 5 zabiegów");
+
+      await user.click(screen.getByRole("button", { name: "Wykorzystaj" }));
+      await user.type(screen.getByPlaceholderText("np. wizyta 12.08"), "wizyta");
+      const amountInput = screen.getByRole("spinbutton");
+      await user.type(amountInput, "40");
+      await user.click(screen.getByRole("button", { name: "Zatwierdź" }));
+
+      await waitFor(() => expect(vouchersApi.redeem).toHaveBeenCalledWith(1, 5, 40, "wizyta"));
+    });
+
+    it("deletes a voucher after confirming", async () => {
+      vi.mocked(vouchersApi.listForClient).mockResolvedValue([voucher]);
+      vi.mocked(vouchersApi.remove).mockResolvedValue({ ok: true });
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+      const user = userEvent.setup();
+      render(<ClientsView />);
+      await screen.findByText("Anna Nowak");
+      await user.click(screen.getByText("Anna Nowak"));
+      await screen.findByText("Pakiet 5 zabiegów");
+
+      await user.click(screen.getByRole("button", { name: "Usuń" }));
+
+      expect(window.confirm).toHaveBeenCalledWith('Usunąć voucher "Pakiet 5 zabiegów"?');
+      await waitFor(() => expect(vouchersApi.remove).toHaveBeenCalledWith(1, 5));
+    });
+  });
+
+  describe("photos", () => {
+    it("uploads a photo through the modal", async () => {
+      vi.mocked(clientPhotosApi.upload).mockResolvedValue({
+        id: 1,
+        client_id: 1,
+        appointment_id: null,
+        kind: "before",
+        caption: null,
+        created_at: "2026-01-01T00:00:00Z",
+      });
+      const user = userEvent.setup();
+      render(<ClientsView />);
+      await screen.findByText("Anna Nowak");
+      await user.click(screen.getByText("Anna Nowak"));
+      await screen.findByRole("heading", { name: "Anna Nowak" });
+
+      await user.click(screen.getByRole("button", { name: "+ Dodaj zdjęcie" }));
+      const file = new File(["x"], "twarz.jpg", { type: "image/jpeg" });
+      const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+      await user.upload(fileInput, file);
+      await user.click(screen.getByRole("button", { name: "Dodaj" }));
+
+      await waitFor(() => expect(clientPhotosApi.upload).toHaveBeenCalledWith(1, "before", file, undefined));
+    });
+
+    it("shows uploaded photos with their kind badge", async () => {
+      vi.mocked(clientPhotosApi.list).mockResolvedValue([
+        { id: 1, client_id: 1, appointment_id: null, kind: "after", caption: null, created_at: "2026-01-01T00:00:00Z" },
+      ]);
+      const user = userEvent.setup();
+      render(<ClientsView />);
+      await screen.findByText("Anna Nowak");
+      await user.click(screen.getByText("Anna Nowak"));
+
+      expect(await screen.findByText("Po")).toBeInTheDocument();
+    });
+
+    it("deletes a photo after confirming", async () => {
+      vi.mocked(clientPhotosApi.list).mockResolvedValue([
+        { id: 1, client_id: 1, appointment_id: null, kind: "before", caption: null, created_at: "2026-01-01T00:00:00Z" },
+      ]);
+      vi.mocked(clientPhotosApi.remove).mockResolvedValue({ ok: true });
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+      const user = userEvent.setup();
+      render(<ClientsView />);
+      await screen.findByText("Anna Nowak");
+      await user.click(screen.getByText("Anna Nowak"));
+      await screen.findByText("Przed");
+
+      await user.click(screen.getByRole("button", { name: "Usuń zdjęcie" }));
+
+      expect(window.confirm).toHaveBeenCalledWith("Usunąć to zdjęcie?");
+      await waitFor(() => expect(clientPhotosApi.remove).toHaveBeenCalledWith(1, 1));
+    });
   });
 });

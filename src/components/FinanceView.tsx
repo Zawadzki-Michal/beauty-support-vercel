@@ -8,6 +8,7 @@ import {
   type Period,
   type Transaction,
 } from "@/lib/financeApi";
+import { vouchersApi, type VoucherWithClient } from "@/lib/vouchersApi";
 
 const PERIODS: { value: Period; label: string }[] = [
   { value: "today", label: "Dziś" },
@@ -111,6 +112,8 @@ export default function FinanceView() {
   const [addingIncome, setAddingIncome] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [vouchers, setVouchers] = useState<VoucherWithClient[]>([]);
+  const [activeVouchersOnly, setActiveVouchersOnly] = useState(true);
 
   function refresh() {
     setLoading(true);
@@ -126,6 +129,13 @@ export default function FinanceView() {
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period]);
+
+  useEffect(() => {
+    vouchersApi
+      .listAll(activeVouchersOnly)
+      .then(setVouchers)
+      .catch((e) => setError(e.message));
+  }, [activeVouchersOnly]);
 
   async function removeExpense(id: number) {
     if (!window.confirm("Usunąć ten koszt?")) return;
@@ -274,6 +284,54 @@ export default function FinanceView() {
               </div>
             )}
           </div>
+        </div>
+
+        <div className="mt-6">
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-stone-500">🎟️ Vouchery</h3>
+            <button
+              onClick={() => setActiveVouchersOnly((v) => !v)}
+              className="text-sm text-gold-500 hover:underline"
+            >
+              {activeVouchersOnly ? "Pokaż wszystkie" : "Pokaż tylko aktywne"}
+            </button>
+          </div>
+          {vouchers.length === 0 ? (
+            <p className="text-sm text-stone-400">
+              {activeVouchersOnly ? "Brak aktywnych voucherów." : "Brak voucherów."}
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-3xl bg-white shadow-sm dark:bg-stone-800">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-stone-100 text-xs uppercase tracking-wide text-stone-400 dark:border-stone-700">
+                    <th className="px-4 py-3 font-medium">Klientka</th>
+                    <th className="px-4 py-3 font-medium">Opis</th>
+                    <th className="px-4 py-3 font-medium">Kwota</th>
+                    <th className="px-4 py-3 font-medium">Pozostało</th>
+                    <th className="px-4 py-3 font-medium">Zakupiono</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {vouchers.map((v) => (
+                    <tr key={v.id} className="border-b border-stone-50 last:border-0 dark:border-stone-700/50">
+                      <td className="px-4 py-2.5 font-medium text-stone-800 dark:text-stone-200">{v.client_name}</td>
+                      <td className="px-4 py-2.5 text-stone-600 dark:text-stone-300">{v.description}</td>
+                      <td className="px-4 py-2.5 text-stone-600 dark:text-stone-300">{v.amount_total_pln.toFixed(2)} zł</td>
+                      <td
+                        className={`px-4 py-2.5 font-medium ${v.amount_remaining_pln > 0 ? "text-gold-600 dark:text-gold-400" : "text-stone-400"}`}
+                      >
+                        {v.amount_remaining_pln.toFixed(2)} zł
+                      </td>
+                      <td className="px-4 py-2.5 text-stone-500">
+                        {new Date(v.purchased_at).toLocaleDateString("pl-PL", { dateStyle: "medium" })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 
