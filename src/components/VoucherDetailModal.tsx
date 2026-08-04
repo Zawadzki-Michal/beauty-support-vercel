@@ -18,6 +18,11 @@ export default function VoucherDetailModal({
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editDescription, setEditDescription] = useState(voucher.description);
+  const [editTotal, setEditTotal] = useState(String(voucher.amount_total_pln));
+  const [editRemaining, setEditRemaining] = useState(String(voucher.amount_remaining_pln));
+  const [deleting, setDeleting] = useState(false);
 
   function loadRedemptions() {
     vouchersApi.listRedemptions(current.id).then(setRedemptions).catch((e) => setError(e.message));
@@ -44,24 +49,113 @@ export default function VoucherDetailModal({
     setSaving(false);
   }
 
+  async function saveEdit() {
+    setSaving(true);
+    setError(null);
+    try {
+      const updated = await vouchersApi.update(current.client_id, current.id, {
+        description: editDescription.trim(),
+        amount_total_pln: Number(editTotal),
+        amount_remaining_pln: Number(editRemaining),
+      });
+      setCurrent(updated);
+      setEditing(false);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setSaving(false);
+  }
+
+  async function removeVoucher() {
+    if (!window.confirm(`Usunąć voucher "${current.description}"?`)) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await vouchersApi.remove(current.client_id, current.id);
+      onChanged();
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
       <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-xl italic text-stone-900 dark:text-stone-100">🎟️ {current.description}</h2>
-          <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
-            ✕
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setEditing((v) => !v)}
+              className="text-stone-400 hover:text-gold-500 dark:hover:text-gold-400"
+              aria-label="Edytuj voucher"
+            >
+              ✎
+            </button>
+            <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
+              ✕
+            </button>
+          </div>
         </div>
-        <p className="mb-4 text-sm text-stone-500">
-          Zakupiono {new Date(current.purchased_at).toLocaleDateString("pl-PL", { dateStyle: "medium" })} ·{" "}
-          <span
-            className={`font-medium ${current.amount_remaining_pln > 0 ? "text-gold-600 dark:text-gold-400" : "text-stone-400"}`}
-          >
-            {current.amount_remaining_pln.toFixed(2)} zł
-          </span>{" "}
-          pozostało z {current.amount_total_pln.toFixed(2)} zł
-        </p>
+
+        {editing ? (
+          <div className="mb-4 space-y-2 rounded-sm bg-stone-50 p-3 dark:bg-stone-800">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-stone-500">Opis</label>
+              <input
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                className="w-full rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              />
+            </div>
+            <div className="flex gap-2">
+              <div className="flex-1">
+                <label className="mb-1 block text-xs font-medium text-stone-500">Kwota całkowita (zł)</label>
+                <input
+                  type="number"
+                  value={editTotal}
+                  onChange={(e) => setEditTotal(e.target.value)}
+                  className="w-full rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                />
+              </div>
+              <div className="flex-1">
+                <label className="mb-1 block text-xs font-medium text-stone-500">Pozostało (zł)</label>
+                <input
+                  type="number"
+                  value={editRemaining}
+                  onChange={(e) => setEditRemaining(e.target.value)}
+                  className="w-full rounded-sm border border-gold-200 px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={saveEdit}
+                disabled={!editDescription.trim() || !editTotal || !editRemaining || saving}
+                className="flex-1 rounded-sm bg-gold-500 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
+              >
+                {saving ? "Zapisywanie…" : "Zapisz zmiany"}
+              </button>
+              <button
+                onClick={() => setEditing(false)}
+                className="rounded-sm border border-stone-200 px-4 py-2 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
+              >
+                Anuluj
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="mb-4 text-sm text-stone-500">
+            Zakupiono {new Date(current.purchased_at).toLocaleDateString("pl-PL", { dateStyle: "medium" })} ·{" "}
+            <span
+              className={`font-medium ${current.amount_remaining_pln > 0 ? "text-gold-600 dark:text-gold-400" : "text-stone-400"}`}
+            >
+              {current.amount_remaining_pln.toFixed(2)} zł
+            </span>{" "}
+            pozostało z {current.amount_total_pln.toFixed(2)} zł
+          </p>
+        )}
 
         <h3 className="mb-2 text-sm font-medium text-stone-500">Historia wykorzystania</h3>
         {redemptions === null ? (
@@ -116,9 +210,18 @@ export default function VoucherDetailModal({
           </>
         )}
 
+        {current.amount_remaining_pln <= 0 && error && <p className="mb-2 text-sm text-red-500">{error}</p>}
+
+        <button
+          onClick={removeVoucher}
+          disabled={deleting}
+          className="mb-2 w-full text-sm text-red-500 hover:underline disabled:opacity-40"
+        >
+          {deleting ? "Usuwanie…" : "Usuń voucher"}
+        </button>
         <button
           onClick={onClose}
-          className="mt-4 w-full rounded-sm border border-stone-200 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
+          className="w-full rounded-sm border border-stone-200 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
         >
           Zamknij
         </button>

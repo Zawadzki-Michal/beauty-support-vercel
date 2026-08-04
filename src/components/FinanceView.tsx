@@ -12,6 +12,12 @@ import { vouchersApi, type VoucherWithClient } from "@/lib/vouchersApi";
 import VoucherDetailModal from "@/components/VoucherDetailModal";
 import { productsApi, type Product, type ProductReport, type ProductSaleWithClient } from "@/lib/productsApi";
 import { clientsApi, type Client } from "@/lib/clientsApi";
+import { utcToWarsawParts } from "@/lib/warsawTime";
+
+function todayWarsawIso(): string {
+  const p = utcToWarsawParts(new Date());
+  return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
+}
 
 const PERIODS: { value: Period; label: string }[] = [
   { value: "today", label: "Dziś" },
@@ -21,17 +27,21 @@ const PERIODS: { value: Period; label: string }[] = [
 
 function TransactionModal({
   kind,
+  initial,
   onClose,
   onSave,
 }: {
   kind: "income" | "expense";
+  initial?: { amount_pln: number; category: string; note: string | null; ts: string };
   onClose: () => void;
-  onSave: (data: { amount_pln: number; category: string; note: string | null }) => Promise<void>;
+  onSave: (data: { amount_pln: number; category: string; note: string | null; ts: string }) => Promise<void>;
 }) {
   const isIncome = kind === "income";
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState("");
-  const [note, setNote] = useState("");
+  const isEdit = !!initial;
+  const [amount, setAmount] = useState(initial ? String(initial.amount_pln) : "");
+  const [category, setCategory] = useState(initial?.category ?? "");
+  const [note, setNote] = useState(initial?.note ?? "");
+  const [date, setDate] = useState(initial ? initial.ts.slice(0, 10) : todayWarsawIso());
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -40,7 +50,7 @@ function TransactionModal({
       <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-xl italic text-stone-900 dark:text-stone-100">
-            {isIncome ? "+ Nowy dochód" : "+ Nowy koszt"}
+            {isEdit ? (isIncome ? "Edytuj dochód" : "Edytuj koszt") : isIncome ? "+ Nowy dochód" : "+ Nowy koszt"}
           </h2>
           <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
             ✕
@@ -67,13 +77,24 @@ function TransactionModal({
               />
             </div>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-stone-500">Notatka (opcjonalnie)</label>
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
-            />
+          <div className="flex gap-3">
+            <div className="flex-1">
+              <label className="mb-1 block text-xs font-medium text-stone-500">Data</label>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+              />
+            </div>
+            <div className="flex-1">
+              <label className="mb-1 block text-xs font-medium text-stone-500">Notatka (opcjonalnie)</label>
+              <input
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+              />
+            </div>
           </div>
           {error && <p className="text-sm text-red-500">{error}</p>}
           <div className="flex gap-2">
@@ -82,16 +103,105 @@ function TransactionModal({
                 setSaving(true);
                 setError(null);
                 try {
-                  await onSave({ amount_pln: Number(amount), category, note: note || null });
+                  await onSave({ amount_pln: Number(amount), category, note: note || null, ts: date });
                 } catch (e) {
                   setError((e as Error).message);
                   setSaving(false);
                 }
               }}
-              disabled={!amount || !category.trim() || saving}
+              disabled={!amount || !category.trim() || !date || saving}
               className="flex-1 rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
             >
-              {isIncome ? "Zapisz dochód" : "Zapisz koszt"}
+              {saving ? "Zapisywanie…" : isEdit ? "Zapisz zmiany" : isIncome ? "Zapisz dochód" : "Zapisz koszt"}
+            </button>
+            <button
+              onClick={onClose}
+              className="rounded-sm border border-stone-200 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-300"
+            >
+              Anuluj
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VoucherFormModal({
+  clients,
+  onClose,
+  onSave,
+}: {
+  clients: Client[];
+  onClose: () => void;
+  onSave: (clientId: number, description: string, amountTotalPln: number) => Promise<void>;
+}) {
+  const [clientId, setClientId] = useState<number | "">(clients[0]?.id ?? "");
+  const [description, setDescription] = useState("");
+  const [amount, setAmount] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center">
+      <div className="w-full max-w-md rounded-t-3xl bg-white p-4 shadow-lg dark:bg-stone-900 sm:rounded-3xl sm:p-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-display text-xl italic text-stone-900 dark:text-stone-100">🎟️ Nowy voucher</h2>
+          <button onClick={onClose} className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
+            ✕
+          </button>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Klientka</label>
+            <select
+              value={clientId}
+              onChange={(e) => setClientId(e.target.value ? Number(e.target.value) : "")}
+              className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            >
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Opis</label>
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="np. Pakiet 5 zabiegów NANOFRAX"
+              className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-500">Kwota (zł)</label>
+            <input
+              type="number"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
+            />
+          </div>
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          <div className="flex gap-2">
+            <button
+              onClick={async () => {
+                if (!clientId) return;
+                setSaving(true);
+                setError(null);
+                try {
+                  await onSave(clientId, description.trim(), Number(amount));
+                } catch (e) {
+                  setError((e as Error).message);
+                  setSaving(false);
+                }
+              }}
+              disabled={!clientId || !description.trim() || !amount || saving}
+              className="flex-1 rounded-sm bg-gold-500 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-40"
+            >
+              {saving ? "Zapisywanie…" : "Zapisz voucher"}
             </button>
             <button
               onClick={onClose}
@@ -439,6 +549,9 @@ export default function FinanceView() {
   const [clients, setClients] = useState<Client[]>([]);
   const [addingProduct, setAddingProduct] = useState(false);
   const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
+  const [editingIncomeRow, setEditingIncomeRow] = useState<IncomeEntry | null>(null);
+  const [editingExpense, setEditingExpense] = useState<Transaction | null>(null);
+  const [addingVoucher, setAddingVoucher] = useState(false);
 
   function refreshVouchers() {
     vouchersApi
@@ -574,17 +687,29 @@ export default function FinanceView() {
                     <div>
                       <p className="font-medium text-stone-800 dark:text-stone-200">{row.label}</p>
                       {row.sublabel && <p className="text-xs text-stone-500">{row.sublabel}</p>}
+                      <p className="text-xs text-stone-400">
+                        {new Date(row.date).toLocaleDateString("pl-PL", { dateStyle: "medium" })}
+                      </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <p className="font-medium text-green-600">+{row.amount_pln.toFixed(2)} zł</p>
                       {row.source === "manual" && (
-                        <button
-                          onClick={() => removeIncomeEntry(Number(row.id.replace("manual-", "")))}
-                          className="text-stone-300 hover:text-red-500"
-                          aria-label="Usuń wpis"
-                        >
-                          ✕
-                        </button>
+                        <>
+                          <button
+                            onClick={() => setEditingIncomeRow(row)}
+                            className="text-stone-300 hover:text-gold-500"
+                            aria-label="Edytuj wpis"
+                          >
+                            ✎
+                          </button>
+                          <button
+                            onClick={() => removeIncomeEntry(Number(row.id.replace("manual-", "")))}
+                            className="text-stone-300 hover:text-red-500"
+                            aria-label="Usuń wpis"
+                          >
+                            ✕
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -614,9 +739,19 @@ export default function FinanceView() {
                     <div>
                       <p className="font-medium text-stone-800 dark:text-stone-200">{e.category}</p>
                       {e.note && <p className="text-xs text-stone-500">{e.note}</p>}
+                      <p className="text-xs text-stone-400">
+                        {new Date(e.ts).toLocaleDateString("pl-PL", { dateStyle: "medium" })}
+                      </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <p className="font-medium text-red-500">-{e.amount_pln.toFixed(2)} zł</p>
+                      <button
+                        onClick={() => setEditingExpense(e)}
+                        className="text-stone-300 hover:text-gold-500"
+                        aria-label="Edytuj koszt"
+                      >
+                        ✎
+                      </button>
                       <button
                         onClick={() => removeExpense(e.id)}
                         className="text-stone-300 hover:text-red-500"
@@ -635,12 +770,17 @@ export default function FinanceView() {
         <div className="mt-6">
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-sm font-semibold text-stone-500">🎟️ Vouchery</h3>
-            <button
-              onClick={() => setActiveVouchersOnly((v) => !v)}
-              className="text-sm text-gold-500 hover:underline"
-            >
-              {activeVouchersOnly ? "Pokaż wszystkie" : "Pokaż tylko aktywne"}
-            </button>
+            <div className="flex items-center gap-3">
+              <button onClick={() => setAddingVoucher(true)} className="text-sm text-gold-500 hover:underline">
+                + Nowy voucher
+              </button>
+              <button
+                onClick={() => setActiveVouchersOnly((v) => !v)}
+                className="text-sm text-gold-500 hover:underline"
+              >
+                {activeVouchersOnly ? "Pokaż wszystkie" : "Pokaż tylko aktywne"}
+              </button>
+            </div>
           </div>
           {vouchers.length === 0 ? (
             <p className="text-sm text-stone-400">
@@ -787,11 +927,56 @@ export default function FinanceView() {
           }}
         />
       )}
+      {editingIncomeRow && (
+        <TransactionModal
+          kind="income"
+          initial={{
+            amount_pln: editingIncomeRow.amount_pln,
+            category: editingIncomeRow.label,
+            note: editingIncomeRow.sublabel,
+            ts: editingIncomeRow.date,
+          }}
+          onClose={() => setEditingIncomeRow(null)}
+          onSave={async (data) => {
+            await financeApi.updateIncomeEntry(Number(editingIncomeRow.id.replace("manual-", "")), data);
+            setEditingIncomeRow(null);
+            refresh();
+          }}
+        />
+      )}
+      {editingExpense && (
+        <TransactionModal
+          kind="expense"
+          initial={{
+            amount_pln: editingExpense.amount_pln,
+            category: editingExpense.category,
+            note: editingExpense.note,
+            ts: editingExpense.ts,
+          }}
+          onClose={() => setEditingExpense(null)}
+          onSave={async (data) => {
+            await financeApi.updateExpense(editingExpense.id, data);
+            setEditingExpense(null);
+            refresh();
+          }}
+        />
+      )}
       {viewingVoucher && (
         <VoucherDetailModal
           voucher={viewingVoucher}
           onClose={() => setViewingVoucher(null)}
           onChanged={refreshVouchers}
+        />
+      )}
+      {addingVoucher && (
+        <VoucherFormModal
+          clients={clients}
+          onClose={() => setAddingVoucher(false)}
+          onSave={async (clientId, description, amountTotalPln) => {
+            await vouchersApi.create(clientId, description, amountTotalPln);
+            setAddingVoucher(false);
+            refreshVouchers();
+          }}
         />
       )}
       {addingProduct && (

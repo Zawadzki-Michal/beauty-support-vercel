@@ -27,7 +27,7 @@ export type Transaction = {
   ts: string;
 };
 
-export type TransactionInput = { amount_pln: number; category: string; note?: string | null };
+export type TransactionInput = { amount_pln: number; category: string; note?: string | null; ts?: string };
 
 async function json<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
@@ -54,12 +54,26 @@ export const financeApi = {
       body: JSON.stringify(input),
     }).then((r) => json<Transaction>(r));
   },
+  updateExpense(id: number, input: Partial<TransactionInput>) {
+    return fetch(`/api/expenses/${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+    }).then((r) => json<Transaction>(r));
+  },
   deleteExpense(id: number) {
     return fetch(`/api/expenses/${id}`, { method: "DELETE" }).then((r) => json<{ ok: boolean }>(r));
   },
   createIncomeEntry(input: TransactionInput) {
     return fetch("/api/income-entries", {
       method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+    }).then((r) => json<Transaction>(r));
+  },
+  updateIncomeEntry(id: number, input: Partial<TransactionInput>) {
+    return fetch(`/api/income-entries/${id}`, {
+      method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(input),
     }).then((r) => json<Transaction>(r));

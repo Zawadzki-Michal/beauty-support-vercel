@@ -11,7 +11,7 @@ describe("NavBar", () => {
     render(<NavBar />);
     expect(screen.getByRole("link", { name: /Klientki/ })).toHaveAttribute("href", "/clients");
     expect(screen.getByRole("link", { name: /Kalendarz/ })).toHaveAttribute("href", "/calendar");
-    expect(screen.getByRole("link", { name: /Dochody/ })).toHaveAttribute("href", "/income");
+    expect(screen.getByRole("link", { name: /Finanse/ })).toHaveAttribute("href", "/income");
     expect(screen.getByRole("link", { name: /Czat/ })).toHaveAttribute("href", "/chat");
   });
 

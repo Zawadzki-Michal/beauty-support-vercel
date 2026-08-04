@@ -8,6 +8,8 @@ vi.mock("@/lib/vouchersApi", () => ({
   vouchersApi: {
     listRedemptions: vi.fn(),
     redeem: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
   },
 }));
 
@@ -82,5 +84,58 @@ describe("VoucherDetailModal", () => {
     await user.click(screen.getByRole("button", { name: "Zapisz wykorzystanie" }));
 
     expect(await screen.findByText("Kwota przekracza pozostałe środki na voucherze.")).toBeInTheDocument();
+  });
+
+  it("edits the description and amounts", async () => {
+    vi.mocked(vouchersApi.listRedemptions).mockResolvedValue([]);
+    vi.mocked(vouchersApi.update).mockResolvedValue({ ...voucher, description: "Pakiet 3 zabiegów", amount_remaining_pln: 200 });
+    const user = userEvent.setup();
+    render(<VoucherDetailModal voucher={voucher} onClose={onClose} onChanged={onChanged} />);
+    await screen.findByText("Brak wpisów.");
+
+    await user.click(screen.getByLabelText("Edytuj voucher"));
+    const descriptionInput = screen.getByDisplayValue("Pakiet 5 zabiegów");
+    await user.clear(descriptionInput);
+    await user.type(descriptionInput, "Pakiet 3 zabiegów");
+    await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+
+    await waitFor(() =>
+      expect(vouchersApi.update).toHaveBeenCalledWith(1, 5, {
+        description: "Pakiet 3 zabiegów",
+        amount_total_pln: 500,
+        amount_remaining_pln: 300,
+      })
+    );
+    expect(await screen.findByText((_, el) => el?.tagName === "H2" && el.textContent === "🎟️ Pakiet 3 zabiegów")).toBeInTheDocument();
+  });
+
+  it("deletes the voucher after confirming", async () => {
+    vi.mocked(vouchersApi.listRedemptions).mockResolvedValue([]);
+    vi.mocked(vouchersApi.remove).mockResolvedValue({ ok: true });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const user = userEvent.setup();
+    render(<VoucherDetailModal voucher={voucher} onClose={onClose} onChanged={onChanged} />);
+    await screen.findByText("Brak wpisów.");
+
+    await user.click(screen.getByRole("button", { name: "Usuń voucher" }));
+
+    expect(window.confirm).toHaveBeenCalledWith('Usunąć voucher "Pakiet 5 zabiegów"?');
+    await waitFor(() => expect(vouchersApi.remove).toHaveBeenCalledWith(1, 5));
+    expect(onChanged).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("shows an error and keeps the modal open when deletion fails", async () => {
+    vi.mocked(vouchersApi.listRedemptions).mockResolvedValue([]);
+    vi.mocked(vouchersApi.remove).mockRejectedValue(new Error("Nie udało się usunąć vouchera."));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const user = userEvent.setup();
+    render(<VoucherDetailModal voucher={voucher} onClose={onClose} onChanged={onChanged} />);
+    await screen.findByText("Brak wpisów.");
+
+    await user.click(screen.getByRole("button", { name: "Usuń voucher" }));
+
+    expect(await screen.findByText("Nie udało się usunąć vouchera.")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

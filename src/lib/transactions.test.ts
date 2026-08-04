@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryBuilder, makeSupabaseMock, ok, dbError } from "@/test/supabaseMock";
+import { parseWarsawLocalIso } from "@/lib/warsawTime";
 
 const supabase = makeSupabaseMock({});
 vi.mock("@/lib/supabase", () => ({ getSupabase: () => supabase }));
 
-import { createTransaction, deleteTransaction, listTransactions } from "./transactions";
+import { createTransaction, deleteTransaction, listTransactions, updateTransaction } from "./transactions";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -79,6 +80,42 @@ describe("createTransaction", () => {
     await createTransaction("income", { amount_pln: 20, category: "napiwek", note: "gotówka" });
 
     expect(builder.insert).toHaveBeenCalledWith(expect.objectContaining({ note: "gotówka" }));
+  });
+
+  it("uses a provided ts (date) instead of now", async () => {
+    const builder = makeQueryBuilder(ok({ id: "1" }));
+    supabase.from.mockReturnValueOnce(builder);
+
+    await createTransaction("expense", { amount_pln: 20, category: "x", ts: "2026-01-15" });
+
+    expect(builder.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ ts: parseWarsawLocalIso("2026-01-15").toISOString() })
+    );
+  });
+});
+
+describe("updateTransaction", () => {
+  it("only includes provided fields in the update", async () => {
+    const builder = makeQueryBuilder(ok({ id: "1" }));
+    supabase.from.mockReturnValueOnce(builder);
+
+    await updateTransaction("1", { amount_pln: 75 });
+
+    expect(builder.update).toHaveBeenCalledWith({ amount_pln: 75 });
+    expect(builder.eq).toHaveBeenCalledWith("id", "1");
+  });
+
+  it("normalizes category and converts ts when provided", async () => {
+    const builder = makeQueryBuilder(ok({ id: "1" }));
+    supabase.from.mockReturnValueOnce(builder);
+
+    await updateTransaction("1", { category: "  Materiały  ", note: "zaktualizowano", ts: "2026-02-01" });
+
+    expect(builder.update).toHaveBeenCalledWith({
+      category: "materiały",
+      note: "zaktualizowano",
+      ts: parseWarsawLocalIso("2026-02-01").toISOString(),
+    });
   });
 });
 

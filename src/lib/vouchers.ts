@@ -64,6 +64,27 @@ export async function deleteVoucher(clientId: number, voucherId: number) {
   return getSupabase().from("client_voucher").delete().eq("id", voucherId).eq("client_id", clientId);
 }
 
+export async function updateVoucher(
+  clientId: number,
+  voucherId: number,
+  body: { description?: string; amount_total_pln?: number; amount_remaining_pln?: number }
+): Promise<ClientVoucher> {
+  const update: Record<string, unknown> = {};
+  if (body.description !== undefined) update.description = body.description;
+  if (body.amount_total_pln !== undefined) update.amount_total_pln = body.amount_total_pln;
+  if (body.amount_remaining_pln !== undefined) update.amount_remaining_pln = body.amount_remaining_pln;
+
+  const { data, error } = await getSupabase()
+    .from("client_voucher")
+    .update(update)
+    .eq("id", voucherId)
+    .eq("client_id", clientId)
+    .select()
+    .single();
+  if (error) throw Object.assign(new Error(error.message), { status: 500 });
+  return voucherDict(data);
+}
+
 export async function redeemVoucher(
   voucherId: number,
   amountPln: number,

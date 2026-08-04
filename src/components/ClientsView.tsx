@@ -497,8 +497,12 @@ function VoucherSection({ clientId }: { clientId: number }) {
                   onClick={async (e) => {
                     e.stopPropagation();
                     if (!window.confirm(`Usunąć voucher "${v.description}"?`)) return;
-                    await vouchersApi.remove(clientId, v.id);
-                    load();
+                    try {
+                      await vouchersApi.remove(clientId, v.id);
+                      load();
+                    } catch (err) {
+                      setError((err as Error).message);
+                    }
                   }}
                   role="button"
                   tabIndex={0}

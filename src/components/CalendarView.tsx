@@ -227,6 +227,9 @@ function AppointmentFormFields({
     if (t) setPrice(String(t.price_pln));
   }
 
+  const selectedTreatment = treatments.find((t) => t.id === treatmentId);
+  const priceOverridden = !!selectedTreatment && price !== "" && Number(price) !== selectedTreatment.price_pln;
+
   return (
     <>
       <div className="mb-3">
@@ -275,6 +278,22 @@ function AppointmentFormFields({
           onChange={(e) => setPrice(e.target.value)}
           className="w-full rounded-sm border border-gold-200 px-3 py-2.5 text-base dark:border-stone-700 dark:bg-stone-900 sm:text-sm"
         />
+        {selectedTreatment && (
+          <p className="mt-1 text-xs text-stone-400">
+            Domyślna cena zabiegu: {selectedTreatment.price_pln} zł.{" "}
+            {priceOverridden ? (
+              <button
+                type="button"
+                onClick={() => setPrice(String(selectedTreatment.price_pln))}
+                className="text-gold-500 hover:underline"
+              >
+                Przywróć domyślną
+              </button>
+            ) : (
+              "Możesz ją zmienić dla tej wizyty."
+            )}
+          </p>
+        )}
       </div>
       <div className="mb-4">
         <label className="mb-1 block text-xs font-medium text-stone-500">💬 Komentarz</label>

@@ -13,8 +13,10 @@ vi.mock("@/lib/financeApi", () => ({
     getIncomeEntries: vi.fn(),
     listExpenses: vi.fn(),
     createExpense: vi.fn(),
+    updateExpense: vi.fn(),
     deleteExpense: vi.fn(),
     createIncomeEntry: vi.fn(),
+    updateIncomeEntry: vi.fn(),
     deleteIncomeEntry: vi.fn(),
   },
 }));
@@ -24,6 +26,9 @@ vi.mock("@/lib/vouchersApi", () => ({
     listAll: vi.fn(),
     listRedemptions: vi.fn(),
     redeem: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
   },
 }));
 
@@ -159,8 +164,98 @@ describe("FinanceView", () => {
         amount_pln: 50,
         category: "sprzedaż produktu",
         note: null,
+        ts: expect.any(String),
       })
     );
+  });
+
+  it("edits a manual income entry through the modal", async () => {
+    setupHappyPath();
+    vi.mocked(financeApi.updateIncomeEntry).mockResolvedValue({
+      id: 1,
+      amount_pln: 45,
+      category: "sprzedaż kremu",
+      note: null,
+      ts: "2026-08-01T10:00:00Z",
+    });
+    const user = userEvent.setup();
+    render(<FinanceView />);
+    await screen.findByText("Sprzedaż kremu");
+
+    await user.click(screen.getByLabelText("Edytuj wpis"));
+    expect(screen.getByText("Edytuj dochód")).toBeInTheDocument();
+
+    const amountInput = screen.getByRole("spinbutton");
+    await user.clear(amountInput);
+    await user.type(amountInput, "45");
+    await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+
+    await waitFor(() =>
+      expect(financeApi.updateIncomeEntry).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ amount_pln: 45, category: "Sprzedaż kremu" })
+      )
+    );
+  });
+
+  it("edits an expense through the modal", async () => {
+    setupHappyPath();
+    vi.mocked(financeApi.updateExpense).mockResolvedValue({
+      id: 1,
+      amount_pln: 55,
+      category: "materiały",
+      note: "zapas",
+      ts: "2026-08-01T10:00:00Z",
+    });
+    const user = userEvent.setup();
+    render(<FinanceView />);
+    await screen.findByText("materiały");
+
+    await user.click(screen.getByLabelText("Edytuj koszt"));
+    expect(screen.getByText("Edytuj koszt")).toBeInTheDocument();
+
+    const amountInput = screen.getByRole("spinbutton");
+    await user.clear(amountInput);
+    await user.type(amountInput, "55");
+    await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+
+    await waitFor(() =>
+      expect(financeApi.updateExpense).toHaveBeenCalledWith(1, expect.objectContaining({ amount_pln: 55 }))
+    );
+  });
+
+  it("adds a new voucher for a client through the modal", async () => {
+    setupHappyPath();
+    vi.mocked(clientsApi.list).mockResolvedValue([
+      {
+        id: 1,
+        name: "Anna Nowak",
+        phone: "500 000 000",
+        has_whatsapp: true,
+        facebook_handle: null,
+        preferred_channel: "sms",
+        notes: null,
+        created_at: "2026-01-01T00:00:00Z",
+      },
+    ]);
+    vi.mocked(vouchersApi.create).mockResolvedValue({
+      id: 9,
+      client_id: 1,
+      description: "Pakiet 3 zabiegów",
+      amount_total_pln: 300,
+      amount_remaining_pln: 300,
+      purchased_at: "2026-08-01T00:00:00Z",
+    });
+    const user = userEvent.setup();
+    render(<FinanceView />);
+    await screen.findByText("100.00 zł");
+
+    await user.click(screen.getByRole("button", { name: "+ Nowy voucher" }));
+    await user.type(screen.getByPlaceholderText("np. Pakiet 5 zabiegów NANOFRAX"), "Pakiet 3 zabiegów");
+    await user.type(screen.getByRole("spinbutton"), "300");
+    await user.click(screen.getByRole("button", { name: "Zapisz voucher" }));
+
+    await waitFor(() => expect(vouchersApi.create).toHaveBeenCalledWith(1, "Pakiet 3 zabiegów", 300));
   });
 
   it("shows active vouchers by default and toggles to all vouchers", async () => {
