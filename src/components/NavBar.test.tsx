@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
 describe("NavBar", () => {
   it("renders a link for every ready tab", () => {
     render(<NavBar />);
+    expect(screen.getByRole("link", { name: /Dziś/ })).toHaveAttribute("href", "/today");
     expect(screen.getByRole("link", { name: /Klientki/ })).toHaveAttribute("href", "/clients");
     expect(screen.getByRole("link", { name: /Kalendarz/ })).toHaveAttribute("href", "/calendar");
     expect(screen.getByRole("link", { name: /Dochody/ })).toHaveAttribute("href", "/income");

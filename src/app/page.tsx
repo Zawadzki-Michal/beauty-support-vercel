@@ -3,5 +3,5 @@ import { auth } from "@/auth";
 
 export default async function HomePage() {
   const session = await auth();
-  redirect(session ? "/clients" : "/login");
+  redirect(session ? "/today" : "/login");
 }
