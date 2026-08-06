@@ -2,7 +2,7 @@
   "name": "Beauty Support — Anna Zawadzka",
   "short_name": "Beauty Support",
   "description": "System zarządzania dla jednoosobowego gabinetu kosmetycznego",
-  "start_url": "/calendar",
+  "start_url": "/today",
   "scope": "/",
   "display": "standalone",
   "background_color": "#fbf8f1",

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TABS = [
+  { id: "today", href: "/today", label: "Dziś", icon: "☀️", ready: true },
   { id: "clients", href: "/clients", label: "Klientki", icon: "👤", ready: true },
   { id: "calendar", href: "/calendar", label: "Kalendarz", icon: "📅", ready: true },
   { id: "income", href: "/income", label: "Finanse", icon: "💰", ready: true },
